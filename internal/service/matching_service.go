@@ -1,0 +1,154 @@
+package service
+
+import (
+	"context"
+	"math"
+	"sort"
+	"strings"
+
+	"github.com/Dorkhan1/fitness-app/internal/domain"
+	"github.com/Dorkhan1/fitness-app/internal/repository"
+	"github.com/google/uuid"
+)
+
+type MatchCandidate struct {
+	Profile domain.Profile `json:"profile"`
+	Score   float64        `json:"score"`
+}
+
+type MatchingService interface {
+	GetSuggestions(ctx context.Context, userID uuid.UUID) ([]MatchCandidate, error)
+}
+
+type matchingService struct {
+	profileRepo repository.ProfileRepository
+}
+
+func NewMatchingService(profileRepo repository.ProfileRepository) MatchingService {
+	return &matchingService{profileRepo: profileRepo}
+}
+
+func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) ([]MatchCandidate, error) {
+	// Получаем профиль текущего юзера
+	currentProfile, err := s.profileRepo.FindByUserID(ctx, userID)
+	if err != nil {
+		return nil, ErrProfileNotFound
+	}
+
+	// Получаем всех кандидатов кроме себя
+	candidates, err := s.profileRepo.FindCandidates(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	var results []MatchCandidate
+
+	for _, candidate := range candidates {
+		// Жёсткий фильтр по городу
+		if !strings.EqualFold(candidate.City, currentProfile.City) {
+			continue
+		}
+
+		score := calculateScore(currentProfile, &candidate)
+		results = append(results, MatchCandidate{
+			Profile: candidate,
+			Score:   score,
+		})
+	}
+
+	// Сортируем по убыванию score
+	sort.Slice(results, func(i, j int) bool {
+		return results[i].Score > results[j].Score
+	})
+
+	return results, nil
+}
+
+func calculateScore(current, candidate *domain.Profile) float64 {
+	fitnessScore := calcFitnessScore(current.FitnessLevel, candidate.FitnessLevel)
+	sportsScore := calcSportsScore(current.Sports, candidate.Sports)
+	ageScore := calcAgeScore(current.Age, candidate.Age)
+	availabilityScore := calcAvailabilityScore(current.Availability, candidate.Availability)
+
+	total := fitnessScore*0.35 + sportsScore*0.35 + ageScore*0.15 + availabilityScore*0.15
+
+	return math.Round(total*100) / 100
+}
+
+func calcFitnessScore(a, b domain.FitnessLevel) float64 {
+	levels := map[domain.FitnessLevel]int{
+		domain.FitnessLevelBeginner:     1,
+		domain.FitnessLevelIntermediate: 2,
+		domain.FitnessLevelAdvanced:     3,
+	}
+
+	diff := math.Abs(float64(levels[a] - levels[b]))
+	switch diff {
+	case 0:
+		return 100
+	case 1:
+		return 50
+	default:
+		return 0
+	}
+}
+
+func calcSportsScore(a, b string) float64 {
+	sportsA := strings.Split(a, ",")
+	sportsB := strings.Split(b, ",")
+
+	setB := make(map[string]bool)
+	for _, s := range sportsB {
+		setB[strings.TrimSpace(s)] = true
+	}
+
+	common := 0
+	for _, s := range sportsA {
+		if setB[strings.TrimSpace(s)] {
+			common++
+		}
+	}
+
+	if len(sportsA) == 0 {
+		return 0
+	}
+
+	return float64(common) / float64(len(sportsA)) * 100
+}
+
+func calcAgeScore(a, b int) float64 {
+	diff := math.Abs(float64(a - b))
+	if diff <= 2 {
+		return 100
+	} else if diff <= 5 {
+		return 75
+	} else if diff <= 10 {
+		return 50
+	} else if diff <= 15 {
+		return 25
+	}
+	return 0
+}
+
+func calcAvailabilityScore(a, b string) float64 {
+	daysA := strings.Split(a, ",")
+	daysB := strings.Split(b, ",")
+
+	setB := make(map[string]bool)
+	for _, d := range daysB {
+		setB[strings.TrimSpace(d)] = true
+	}
+
+	common := 0
+	for _, d := range daysA {
+		if setB[strings.TrimSpace(d)] {
+			common++
+		}
+	}
+
+	if len(daysA) == 0 {
+		return 0
+	}
+
+	return float64(common) / float64(len(daysA)) * 100
+}

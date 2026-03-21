@@ -1,0 +1,168 @@
+package handler
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/Dorkhan1/fitness-app/internal/domain"
+	"github.com/Dorkhan1/fitness-app/internal/middleware"
+	"github.com/Dorkhan1/fitness-app/internal/service"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+type ProfileHandler struct {
+	profileService service.ProfileService
+}
+
+func NewProfileHandler(profileService service.ProfileService) *ProfileHandler {
+	return &ProfileHandler{profileService: profileService}
+}
+
+type createProfileRequest struct {
+	FirstName    string              `json:"first_name" binding:"required"`
+	LastName     string              `json:"last_name" binding:"required"`
+	Age          int                 `json:"age" binding:"required,min=10,max=100"`
+	Gender       domain.Gender       `json:"gender" binding:"required"`
+	City         string              `json:"city" binding:"required"`
+	Bio          string              `json:"bio"`
+	AvatarURL    string              `json:"avatar_url"`
+	FitnessLevel domain.FitnessLevel `json:"fitness_level" binding:"required"`
+	Sports       string              `json:"sports" binding:"required"`
+	Availability string              `json:"availability"`
+	Weight       float64             `json:"weight"`
+	Height       float64             `json:"height"`
+	Goal         string              `json:"goal"`
+}
+
+type updateProfileRequest struct {
+	FirstName    *string              `json:"first_name"`
+	LastName     *string              `json:"last_name"`
+	Age          *int                 `json:"age"`
+	Gender       *domain.Gender       `json:"gender"`
+	City         *string              `json:"city"`
+	Bio          *string              `json:"bio"`
+	AvatarURL    *string              `json:"avatar_url"`
+	FitnessLevel *domain.FitnessLevel `json:"fitness_level"`
+	Sports       *string              `json:"sports"`
+	Availability *string              `json:"availability"`
+	Weight       *float64             `json:"weight"`
+	Height       *float64             `json:"height"`
+	Goal         *string              `json:"goal"`
+}
+
+func (h *ProfileHandler) CreateProfile(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var req createProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	profile, err := h.profileService.CreateProfile(c.Request.Context(), userID, service.CreateProfileInput{
+		FirstName:    req.FirstName,
+		LastName:     req.LastName,
+		Age:          req.Age,
+		Gender:       req.Gender,
+		City:         req.City,
+		Bio:          req.Bio,
+		AvatarURL:    req.AvatarURL,
+		FitnessLevel: req.FitnessLevel,
+		Sports:       req.Sports,
+		Availability: req.Availability,
+		Weight:       req.Weight,
+		Height:       req.Height,
+		Goal:         req.Goal,
+	})
+	if err != nil {
+		if errors.Is(err, service.ErrProfileAlreadyExists) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create profile"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, profile)
+}
+
+func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	profile, err := h.profileService.GetProfile(c.Request.Context(), userID)
+	if err != nil {
+		if errors.Is(err, service.ErrProfileNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get profile"})
+		return
+	}
+
+	c.JSON(http.StatusOK, profile)
+}
+
+func (h *ProfileHandler) UpdateProfile(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var req updateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	profile, err := h.profileService.UpdateProfile(c.Request.Context(), userID, service.UpdateProfileInput{
+		FirstName:    req.FirstName,
+		LastName:     req.LastName,
+		Age:          req.Age,
+		Gender:       req.Gender,
+		City:         req.City,
+		Bio:          req.Bio,
+		AvatarURL:    req.AvatarURL,
+		FitnessLevel: req.FitnessLevel,
+		Sports:       req.Sports,
+		Availability: req.Availability,
+		Weight:       req.Weight,
+		Height:       req.Height,
+		Goal:         req.Goal,
+	})
+	if err != nil {
+		if errors.Is(err, service.ErrProfileNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update profile"})
+		return
+	}
+
+	c.JSON(http.StatusOK, profile)
+}
+
+func (h *ProfileHandler) GetProfileByUserID(c *gin.Context) {
+	userID, err := uuid.Parse(c.Param("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user_id"})
+		return
+	}
+
+	profile, err := h.profileService.GetProfileByUserID(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, profile)
+}

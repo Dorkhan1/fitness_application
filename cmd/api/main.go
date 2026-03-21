@@ -1,0 +1,109 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/Dorkhan1/fitness-app/internal/config"
+	"github.com/Dorkhan1/fitness-app/internal/handler"
+	"github.com/Dorkhan1/fitness-app/internal/middleware"
+	"github.com/Dorkhan1/fitness-app/internal/repository"
+	"github.com/Dorkhan1/fitness-app/internal/service"
+	"github.com/Dorkhan1/fitness-app/pkg/database"
+	"github.com/gin-gonic/gin"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("failed to load config: %v", err)
+	}
+
+	db, err := database.NewPostgresDB(&cfg.Database)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
+	}
+
+	if err := database.AutoMigrate(db); err != nil {
+		log.Fatalf("migration failed: %v", err)
+	}
+
+	// Repositories
+	userRepo := repository.NewUserRepository(db)
+	profileRepo := repository.NewProfileRepository(db)
+	activityRepo := repository.NewActivityRepository(db)
+	notificationRepo := repository.NewNotificationRepository(db)
+
+	// Services
+	authService := service.NewAuthService(userRepo, &cfg.JWT)
+	profileService := service.NewProfileService(profileRepo)
+	matchingService := service.NewMatchingService(profileRepo)
+	notificationService := service.NewNotificationService(notificationRepo)
+	activityService := service.NewActivityService(activityRepo, notificationService)
+	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
+
+	// Handlers
+	authHandler := handler.NewAuthHandler(authService)
+	profileHandler := handler.NewProfileHandler(profileService)
+	matchingHandler := handler.NewMatchingHandler(matchingService)
+	activityHandler := handler.NewActivityHandler(activityService)
+	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService)
+	aiHandler := handler.NewAIHandler(aiService, profileService)
+	notificationHandler := handler.NewNotificationHandler(notificationService)
+
+	r := gin.Default()
+
+	r.Use(func(c *gin.Context) {
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		c.Next()
+	})
+
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
+	v1 := r.Group("/api/v1")
+	v1.GET("/ws/chat", chatHandler.HandleWebSocket)
+	{
+		auth := v1.Group("/auth")
+		{
+			auth.POST("/register", authHandler.Register)
+			auth.POST("/login", authHandler.Login)
+		}
+		protected := v1.Group("/")
+		protected.Use(middleware.AuthMiddleware(cfg.JWT.Secret))
+		{
+			protected.POST("/profile", profileHandler.CreateProfile)
+			protected.GET("/profile/me", profileHandler.GetMyProfile)
+			protected.PUT("/profile", profileHandler.UpdateProfile)
+			protected.GET("/profile/:user_id", profileHandler.GetProfileByUserID)
+
+			protected.GET("/match/suggestions", matchingHandler.GetSuggestions)
+
+			protected.POST("/activities", activityHandler.Create)
+			protected.GET("/activities", activityHandler.GetAll)
+			protected.GET("/activities/:id", activityHandler.GetByID)
+			protected.GET("/activities/my", activityHandler.GetMyActivities)
+			protected.POST("/activities/:id/join", activityHandler.Join)
+
+			protected.GET("/ai/workout-plan", aiHandler.GenerateWorkoutPlan)
+			protected.GET("/ai/nutrition-plan", aiHandler.GenerateNutritionPlan)
+			protected.POST("/ai/chat", aiHandler.Chat)
+
+			protected.GET("/notifications", notificationHandler.GetMyNotifications)
+			protected.PUT("/notifications/:id/read", notificationHandler.MarkAsRead)
+			protected.PUT("/notifications/read-all", notificationHandler.MarkAllAsRead)
+		}
+	}
+
+	log.Println("Server starting on port", cfg.App.Port)
+	if err := r.Run(":" + cfg.App.Port); err != nil {
+		log.Fatalf("server failed: %v", err)
+	}
+}
