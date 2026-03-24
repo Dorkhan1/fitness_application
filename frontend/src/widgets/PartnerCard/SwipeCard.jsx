@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight }) => {
+const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile }) => {
   const cardRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [offsetX, setOffsetX] = useState(0)
@@ -17,7 +17,6 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight }) => {
 
   const rotation = offsetX / 15
   const opacity = Math.max(0, 1 - Math.abs(offsetX) / 300)
-
   const likeOpacity = Math.min(1, offsetX / 80)
   const nopeOpacity = Math.min(1, -offsetX / 80)
 
@@ -83,7 +82,7 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight }) => {
       }}
       className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col"
     >
-      {/* LIKE stamp */}
+      {/* MATCH stamp */}
       <div
         style={{ opacity: likeOpacity }}
         className="absolute top-8 left-6 z-10 border-2 border-green-500 text-green-500 text-xl font-bold px-3 py-1 rounded-lg rotate-[-20deg]"
@@ -91,7 +90,7 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight }) => {
         MATCH
       </div>
 
-      {/* NOPE stamp */}
+      {/* SKIP stamp */}
       <div
         style={{ opacity: nopeOpacity }}
         className="absolute top-8 right-6 z-10 border-2 border-red-500 text-red-500 text-xl font-bold px-3 py-1 rounded-lg rotate-20"
@@ -123,6 +122,23 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight }) => {
           </svg>
           <span className="text-white text-xs font-medium">{Math.round(score)}</span>
         </div>
+
+        {/* Online indicator */}
+        <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/40 border border-white/10 px-2 py-1 rounded-full">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#4CAF82]"></div>
+          <span className="text-white/70 text-xs">Online</span>
+        </div>
+
+        {/* View profile button */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onViewProfile && onViewProfile()
+          }}
+          className="absolute bottom-3 right-3 bg-black/40 border border-white/10 text-white/70 text-xs px-3 py-1 rounded-md hover:bg-black/60 transition-colors"
+        >
+          View profile
+        </button>
       </div>
 
       {/* Info */}

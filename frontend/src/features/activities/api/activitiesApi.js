@@ -1,0 +1,24 @@
+import api from '../../../shared/api/instance'
+
+export const getActivities = async (filters = {}) => {
+  const params = new URLSearchParams()
+  if (filters.sport) params.append('sport', filters.sport)
+  if (filters.city) params.append('city', filters.city)
+  const response = await api.get(`/activities?${params.toString()}`)
+  return response.data
+}
+
+export const getMyActivities = async () => {
+  const response = await api.get('/activities/my')
+  return response.data
+}
+
+export const createActivity = async (data) => {
+  const response = await api.post('/activities', data)
+  return response.data
+}
+
+export const joinActivity = async (id) => {
+  const response = await api.post(`/activities/${id}/join`)
+  return response.data
+}
