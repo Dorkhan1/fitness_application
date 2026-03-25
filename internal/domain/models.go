@@ -115,6 +115,9 @@ type Match struct {
 	Status     MatchStatus `gorm:"type:varchar(20);default:'pending'" json:"status"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
+
+	Sender   User `gorm:"foreignKey:SenderID" json:"sender,omitempty"`
+	Receiver User `gorm:"foreignKey:ReceiverID" json:"receiver,omitempty"`
 }
 
 func (m *Match) BeforeCreate(tx *gorm.DB) error {
@@ -161,6 +164,20 @@ type Notification struct {
 func (n *Notification) BeforeCreate(tx *gorm.DB) error {
 	if n.ID == uuid.Nil {
 		n.ID = uuid.New()
+	}
+	return nil
+}
+
+type Like struct {
+	ID         uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	SenderID   uuid.UUID `gorm:"type:uuid;not null" json:"sender_id"`
+	ReceiverID uuid.UUID `gorm:"type:uuid;not null" json:"receiver_id"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (l *Like) BeforeCreate(tx *gorm.DB) error {
+	if l.ID == uuid.Nil {
+		l.ID = uuid.New()
 	}
 	return nil
 }

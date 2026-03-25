@@ -42,3 +42,17 @@ type NotificationRepository interface {
 	MarkAsRead(ctx context.Context, id uuid.UUID) error
 	MarkAllAsRead(ctx context.Context, userID uuid.UUID) error
 }
+
+type LikeRepository interface {
+	Create(ctx context.Context, like *domain.Like) error
+	FindByUsers(ctx context.Context, senderID, receiverID uuid.UUID) (*domain.Like, error)
+	Delete(ctx context.Context, senderID, receiverID uuid.UUID) error
+}
+
+type MatchRepository interface {
+	Create(ctx context.Context, match *domain.Match) error
+	FindByID(ctx context.Context, id uuid.UUID) (*domain.Match, error)
+	FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID) (*domain.Match, error)
+	FindByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Match, error)
+	Delete(ctx context.Context, id uuid.UUID) error
+}

@@ -33,6 +33,8 @@ func main() {
 	profileRepo := repository.NewProfileRepository(db)
 	activityRepo := repository.NewActivityRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
+	likeRepo := repository.NewLikeRepository(db)
+	matchRepo := repository.NewMatchRepository(db)
 
 	// Services
 	authService := service.NewAuthService(userRepo, &cfg.JWT)
@@ -41,6 +43,8 @@ func main() {
 	notificationService := service.NewNotificationService(notificationRepo)
 	activityService := service.NewActivityService(activityRepo, notificationService)
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
+	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
+
 
 	// Handlers
 	authHandler := handler.NewAuthHandler(authService)
@@ -50,6 +54,7 @@ func main() {
 	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
+	matchHandler := handler.NewMatchHandler(matchService)
 
 	r := gin.Default()
 
@@ -99,6 +104,11 @@ func main() {
 			protected.GET("/notifications", notificationHandler.GetMyNotifications)
 			protected.PUT("/notifications/:id/read", notificationHandler.MarkAsRead)
 			protected.PUT("/notifications/read-all", notificationHandler.MarkAllAsRead)
+
+			protected.POST("/likes/:user_id", matchHandler.Like)
+			protected.POST("/skip/:user_id", matchHandler.Skip)
+			protected.GET("/matches", matchHandler.GetMatches)
+			protected.DELETE("/matches/:match_id", matchHandler.DeleteMatch)
 		}
 	}
 
