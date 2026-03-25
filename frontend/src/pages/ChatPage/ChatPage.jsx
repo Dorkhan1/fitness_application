@@ -4,6 +4,7 @@ import { useAuth } from '../../shared/context/AuthContext'
 import { useWebSocket } from '../../shared/hooks/useWebSocket'
 import { getSuggestions } from '../../features/matching/api/matchingApi'
 import { getUserProfile } from '../../features/profile/api/profileApi'
+import SportBackground from '../../shared/ui/SportBackground'
 
 const ChatPage = () => {
   const { token, user } = useAuth()
@@ -106,8 +107,10 @@ const ChatPage = () => {
     : []
 
   return (
-    <div className="min-h-screen bg-[#141414] flex flex-col">
-
+    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+      {/* Background SVG */}
+      <SportBackground />
+      <div className="relative z-10 flex flex-col flex-1">
       {/* Navbar */}
       <div className="bg-[#111] border-b border-[#222] px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -173,7 +176,7 @@ const ChatPage = () => {
                       : 'hover:bg-[#161616] border-l-2 border-transparent'
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center flex-shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
                     <span className="text-[#E07B39] text-xs font-medium">
                       {getInitials(contact.first_name, contact.last_name)}
                     </span>
@@ -231,7 +234,7 @@ const ChatPage = () => {
                     className={`flex ${msg.incoming ? 'items-end gap-2' : 'justify-end'}`}
                   >
                     {msg.incoming && (
-                      <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
                         <span className="text-[#E07B39] text-xs">
                           {getInitials(activeContact.first_name, activeContact.last_name)}
                         </span>
@@ -295,6 +298,7 @@ const ChatPage = () => {
         )}
       </div>
     </div>
+   </div> 
   )
 }
 

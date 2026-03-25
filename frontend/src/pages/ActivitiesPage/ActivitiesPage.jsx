@@ -5,6 +5,7 @@ import {
   createActivity,
   joinActivity
 } from '../../features/activities/api/activitiesApi'
+import SportBackground from '../../shared/ui/SportBackground'
 
 const SPORTS_ICONS = {
   tennis: '#E07B39',
@@ -121,7 +122,12 @@ const ActivitiesPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#141414] flex flex-col">
+    
+    
+    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+      {/* Background SVG */}
+      <SportBackground />
+    <div className="relative z-10 flex flex-col flex-1">
 
       {/* Navbar */}
       <div className="bg-[#111] border-b border-[#222] px-6 h-14 flex items-center justify-between">
@@ -415,6 +421,7 @@ const ActivitiesPage = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { loginUser } from '../../features/auth/api/authApi'
-
+import SportBackground from '../../shared/ui/SportBackground'
 const LoginPage = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +28,10 @@ const LoginPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#141414] flex">
+    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+      {/* Background SVG */}  
+      <SportBackground />
+      <div className="relative z-10 flex flex-col flex-1">
 
       {/* Левая панель */}
       <div className="hidden lg:flex flex-1 flex-col justify-center items-center bg-[#111111] p-12 relative">
@@ -151,6 +154,7 @@ const LoginPage = () => {
         </div>
       </div>
     </div>
+   </div> 
   )
 }
 

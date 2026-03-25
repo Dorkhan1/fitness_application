@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../shared/api/instance'
+import SportBackground from '../../shared/ui/SportBackground'
 
 const SPORTS = ['tennis', 'running', 'football', 'basketball', 'swimming', 'cycling', 'boxing', 'volleyball']
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -56,7 +57,10 @@ const ProfileSetupPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#141414] py-12 px-4">
+    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+      {/* Background SVG */}
+      <SportBackground />
+      <div className="relative z-10 flex flex-col flex-1">
       <div className="max-w-xl mx-auto">
 
         {/* Header */}
@@ -268,6 +272,7 @@ const ProfileSetupPage = () => {
         </form>
       </div>
     </div>
+  </div>
   )
 }
 

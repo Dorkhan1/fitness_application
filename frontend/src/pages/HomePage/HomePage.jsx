@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
-import { getSuggestions } from '../../features/matching/api/matchingApi'
+import {
+  getSuggestions,
+  likeUser,
+  skipUser,
+  getMatches,
+  deleteMatch
+} from '../../features/matching/api/matchingApi'
+import { getUserProfile } from '../../features/profile/api/profileApi'
 import SwipeCard from '../../widgets/PartnerCard/SwipeCard'
+import SportBackground from '../../shared/ui/SportBackground'
 
 const LEVELS = ['all', 'beginner', 'intermediate', 'advanced']
 
@@ -11,21 +19,42 @@ const HomePage = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const [swipeAnim, setSwipeAnim] = useState(null)
-  const [matches, setMatches] = useState(() => {
-    const saved = localStorage.getItem('matches')
-    return saved ? JSON.parse(saved) : []
-  })
-  const [likedIds, setLikedIds] = useState(() => {
-    const saved = localStorage.getItem('likedIds')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [matches, setMatches] = useState([])
+  const [matchProfiles, setMatchProfiles] = useState({})
   const [showMatch, setShowMatch] = useState(null)
   const [showFilters, setShowFilters] = useState(false)
   const [filters, setFilters] = useState({ sport: '', level: 'all' })
   const [appliedFilters, setAppliedFilters] = useState({ sport: '', level: 'all' })
+  const [myId, setMyId] = useState(null)
 
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const navigate = useNavigate()
+
+  // Загрузка матчей с профилями
+  const fetchMatches = async () => {
+    try {
+      const data = await getMatches()
+      const matchList = data.matches || []
+      setMatches(matchList)
+
+      // Загружаем профили собеседников
+      const profiles = {}
+      await Promise.all(matchList.map(async (match) => {
+        const partnerId = match.sender_id === myId
+          ? match.receiver_id
+          : match.sender_id
+        try {
+          const profile = await getUserProfile(partnerId)
+          profiles[match.id] = { ...profile, partnerId }
+        } catch (e) {
+          console.error(e)
+        }
+      }))
+      setMatchProfiles(profiles)
+    } catch (err) {
+      console.error(err)
+    }
+  }
 
   const fetchSuggestions = async (f = appliedFilters) => {
     setLoading(true)
@@ -44,47 +73,65 @@ const HomePage = () => {
   }
 
   useEffect(() => {
+    // Получаем myId из токена
+    const token = localStorage.getItem('token')
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]))
+        setMyId(payload.user_id)
+      } catch (e) {}
+    }
     fetchSuggestions()
   }, [])
 
-  const handleSwipeLeft = () => {
-    setSwipeAnim('left')
-    setTimeout(() => {
-      setCurrentIndex(prev => prev + 1)
-      setSwipeAnim(null)
-    }, 350)
-  }
+  useEffect(() => {
+    if (myId) fetchMatches()
+  }, [myId])
 
-  const handleSwipeRight = () => {
+  const handleSwipeLeft = async () => {
     const current = suggestions[currentIndex]
     if (!current) return
-
-    const newLikedIds = [...likedIds, current.profile.user_id]
-    setLikedIds(newLikedIds)
-    localStorage.setItem('likedIds', JSON.stringify(newLikedIds))
-
-    const alreadyMatched = matches.find(m => m.user_id === current.profile.user_id)
-    if (!alreadyMatched) {
-      const newMatches = [...matches, current.profile]
-      setMatches(newMatches)
-      localStorage.setItem('matches', JSON.stringify(newMatches))
-      setShowMatch(current.profile)
+    setSwipeAnim('left')
+    try {
+      await skipUser(current.profile.user_id)
+    } catch (e) {
+      console.error(e)
     }
-
-    setSwipeAnim('right')
     setTimeout(() => {
       setCurrentIndex(prev => prev + 1)
       setSwipeAnim(null)
     }, 350)
   }
 
-  const handleRemoveMatch = (userId) => {
-    const newMatches = matches.filter(m => m.user_id !== userId)
-    const newLikedIds = likedIds.filter(id => id !== userId)
-    setMatches(newMatches)
-    setLikedIds(newLikedIds)
-    localStorage.setItem('matches', JSON.stringify(newMatches))
-    localStorage.setItem('likedIds', JSON.stringify(newLikedIds))
+  const handleSwipeRight = async () => {
+    const current = suggestions[currentIndex]
+    if (!current) return
+    setSwipeAnim('right')
+    try {
+      const result = await likeUser(current.profile.user_id)
+      if (result.is_match) {
+        // Взаимный матч!
+        setTimeout(() => {
+          setShowMatch(current.profile)
+          fetchMatches() // обновляем список матчей
+        }, 400)
+      }
+    } catch (e) {
+      console.error(e)
+    }
+    setTimeout(() => {
+      setCurrentIndex(prev => prev + 1)
+      setSwipeAnim(null)
+    }, 350)
+  }
+
+  const handleDeleteMatch = async (matchId) => {
+    try {
+      await deleteMatch(matchId)
+      setMatches(prev => prev.filter(m => m.id !== matchId))
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const applyFilters = () => {
@@ -108,10 +155,13 @@ const HomePage = () => {
   const next = suggestions[currentIndex + 1]
 
   return (
-    <div className="min-h-screen bg-[#141414] flex flex-col">
+    <div className="min-h-screen flex flex-col relative" style={{ background: '#141414' }}>
+    {/* Background SVG */}
+    <SportBackground />
+    <div className="relative z-10 flex flex-col flex-1">
 
       {/* Navbar */}
-      <div className="bg-[#111] border-b border-[#222] px-6 h-14 flex items-center justify-between">
+      <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
@@ -163,40 +213,44 @@ const HomePage = () => {
 
       {/* Matches strip */}
       {matches.length > 0 && (
-        <div className="border-b border-[#1e1e1e] px-5 py-3">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-[#555] text-xs uppercase tracking-wider">
-              Your matches · {matches.length}
-            </p>
-          </div>
+        <div className="border-b border-[#ffffff08] px-5 py-3 bg-[#ffffff03]">
+          <p className="text-[#555] text-xs uppercase tracking-wider mb-2">
+            Your matches · {matches.length}
+          </p>
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {matches.map(match => (
-              <div key={match.user_id} className="flex flex-col items-center gap-1 shrink-0 relative group">
-                <button
-                  onClick={() => handleRemoveMatch(match.user_id)}
-                  className="absolute -top-1 -right-1 w-4 h-4 bg-[#E05555] rounded-full items-center justify-center z-10 hidden group-hover:flex"
-                >
-                  <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                  </svg>
-                </button>
-                <button
-                  onClick={() => navigate(`/chat?userId=${match.user_id}`)}
-                  className="w-12 h-12 rounded-full bg-[#2a1f18] border-2 border-[#E07B39] flex items-center justify-center relative"
-                >
-                  {match.avatar_url ? (
-                    <img src={match.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
-                  ) : (
-                    <span className="text-[#E07B39] text-sm font-medium">
-                      {getInitials(match.first_name, match.last_name)}
-                    </span>
-                  )}
-                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#4CAF82] rounded-full border-2 border-[#141414]"></div>
-                </button>
-                <span className="text-[#666] text-xs">{match.first_name}</span>
-              </div>
-            ))}
+            {matches.map(match => {
+              const profile = matchProfiles[match.id]
+              const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
+              return (
+                <div key={match.id} className="flex flex-col items-center gap-1 shrink-0 relative group">
+                  <button
+                    onClick={() => handleDeleteMatch(match.id)}
+                    className="absolute -top-1 -right-1 w-4 h-4 bg-[#E05555] rounded-full items-center justify-center z-10 hidden group-hover:flex"
+                  >
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => navigate(`/chat?userId=${partnerId}`)}
+                    className="w-12 h-12 rounded-full bg-[#2a1f18] border-2 border-[#E07B39] flex items-center justify-center relative"
+                  >
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
+                    ) : (
+                      <span className="text-[#E07B39] text-sm font-medium">
+                        {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
+                      </span>
+                    )}
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#4CAF82] rounded-full border-2 border-[#141414]"></div>
+                  </button>
+                  <span className="text-[#666] text-xs">
+                    {profile?.first_name || '...'}
+                  </span>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
@@ -204,9 +258,12 @@ const HomePage = () => {
       {/* Content */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
 
+
         {/* Top bar */}
-        <div className="flex items-center justify-between w-full max-w-xs mb-5">
-          <p className="text-[#555] text-xs uppercase tracking-wider">Partners · Astana</p>
+        <div className="flex items-center justify-between w-full max-w-xs mb-5 relative z-10">
+          <p className="text-[#555] text-xs uppercase tracking-wider">
+            Partners · Astana
+          </p>
           <button
             onClick={() => setShowFilters(true)}
             className={`flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-colors ${
@@ -225,9 +282,20 @@ const HomePage = () => {
         </div>
 
         {loading ? (
-          <div className="text-[#555] text-sm">Loading...</div>
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-[#555] text-sm">Finding partners...</p>
+          </div>
         ) : !current ? (
-          <div className="text-center">
+          <div className="text-center relative z-10">
+            <div className="w-16 h-16 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
             <p className="text-white text-lg font-medium mb-2">No more partners</p>
             <p className="text-[#555] text-sm mb-4">Check back later!</p>
             <button
@@ -239,7 +307,7 @@ const HomePage = () => {
           </div>
         ) : (
           <>
-            <div className="relative w-75 h-100 mb-6">
+            <div className="relative mb-6 z-10" style={{ width: '300px', height: '420px' }}>
               {next && (
                 <div
                   className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl"
@@ -254,11 +322,13 @@ const HomePage = () => {
                     ? 'translateX(-150%) rotate(-20deg)'
                     : swipeAnim === 'right'
                     ? 'translateX(150%) rotate(20deg)'
-                    : 'none',
-                  transition: swipeAnim ? 'transform 0.35s ease' : 'none',
+                    : 'translateX(0) rotate(0)',
+                  transition: swipeAnim ? 'transform 0.35s ease' : 'transform 0.1s ease',
+                  pointerEvents: swipeAnim ? 'none' : 'auto',
                 }}
               >
                 <SwipeCard
+                  key={current.profile.user_id}
                   profile={current.profile}
                   score={current.score}
                   onSwipeLeft={handleSwipeLeft}
@@ -268,10 +338,11 @@ const HomePage = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-5">
+            {/* Buttons */}
+            <div className="flex items-center gap-5 relative z-10">
               <button
                 onClick={handleSwipeLeft}
-                className="w-14 h-14 rounded-full bg-[#1e1e1e] border border-[#333] flex items-center justify-center hover:border-red-500/50 transition-colors"
+                className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-red-500/50 hover:bg-red-500/10 transition-all"
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E05555" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18"/>
@@ -280,7 +351,7 @@ const HomePage = () => {
               </button>
               <button
                 onClick={() => navigate(`/profile/${current.profile.user_id}`)}
-                className="w-11 h-11 rounded-full bg-[#1e1e1e] border border-[#333] flex items-center justify-center hover:border-[#E07B39]/50 transition-colors"
+                className="w-11 h-11 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-[#E07B39]/50 transition-all"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="1.8">
                   <circle cx="11" cy="11" r="8"/>
@@ -289,7 +360,7 @@ const HomePage = () => {
               </button>
               <button
                 onClick={handleSwipeRight}
-                className="w-14 h-14 rounded-full bg-[#1e1e1e] border border-[#333] flex items-center justify-center hover:border-green-500/50 transition-colors"
+                className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-green-500/50 hover:bg-green-500/10 transition-all"
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2.5">
                   <polyline points="20 6 9 17 4 12"/>
@@ -363,30 +434,30 @@ const HomePage = () => {
       {showMatch && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-4">
           <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl w-full max-w-xs p-6 text-center">
-            <div className="w-16 h-16 bg-[#E07B39]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="1.8">
+            <div className="w-16 h-16 bg-[#E07B39]/10 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="#E07B39" stroke="none">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
               </svg>
             </div>
             <h2 className="text-white text-lg font-medium mb-1">It's a Match!</h2>
             <p className="text-[#666] text-sm mb-6">
-              You liked <span className="text-white">{showMatch.first_name}</span>. When they like you back — chat opens!
+              You and <span className="text-white">{showMatch.first_name}</span> liked each other!
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowMatch(null)}
-                className="flex-1 h-10 bg-transparent border border-[#333] text-[#666] text-sm rounded-lg"
+                className="flex-1 h-10 bg-transparent border border-[#333] text-[#666] text-sm rounded-lg hover:border-[#555] transition-colors"
               >
                 Keep swiping
               </button>
               <button
                 onClick={() => {
                   setShowMatch(null)
-                  navigate(`/profile/${showMatch.user_id}`)
+                  navigate(`/chat?userId=${showMatch.user_id}`)
                 }}
-                className="flex-1 h-10 bg-[#E07B39] text-white text-sm font-medium rounded-lg"
+                className="flex-1 h-10 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-medium rounded-lg transition-colors"
               >
-                View profile
+                Send message
               </button>
             </div>
           </div>
@@ -394,6 +465,7 @@ const HomePage = () => {
       )}
 
     </div>
+   </div> 
   )
 }
 

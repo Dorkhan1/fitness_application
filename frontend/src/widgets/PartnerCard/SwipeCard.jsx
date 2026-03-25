@@ -1,10 +1,16 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 
 const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile }) => {
   const cardRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [offsetX, setOffsetX] = useState(0)
   const startX = useRef(0)
+
+  // Сбрасываем offsetX при смене профиля
+  useEffect(() => {
+    setOffsetX(0)
+    setDragging(false)
+  }, [profile.user_id])
 
   const getInitials = (first, last) =>
     `${first?.[0] || ''}${last?.[0] || ''}`.toUpperCase()
@@ -75,10 +81,11 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
       onTouchEnd={onTouchEnd}
       style={{
         transform: `translateX(${offsetX}px) rotate(${rotation}deg)`,
-        transition: dragging ? 'none' : 'transform 0.4s ease, opacity 0.4s ease',
+        transition: dragging ? 'none' : 'transform 0.3s ease, opacity 0.3s ease',
         opacity,
         cursor: dragging ? 'grabbing' : 'grab',
         userSelect: 'none',
+        willChange: 'transform',
       }}
       className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col"
     >

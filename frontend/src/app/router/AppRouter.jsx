@@ -7,6 +7,7 @@ import ProfilePage from '../../pages/ProfilePage/ProfilePage'
 import ActivitiesPage from '../../pages/ActivitiesPage/ActivitiesPage'
 import ChatPage from '../../pages/ChatPage/ChatPage'
 import ProfileSetupPage from '../../pages/ProfileSetupPage/ProfileSetupPage'
+import MyProfilePage from '../../pages/MyProfilePage/MyProfilePage'
 
 const PrivateRoute = ({ children }) => {
   const { token, loading } = useAuth()
@@ -18,6 +19,7 @@ const AppRouter = () => {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/profile/me" element={<PrivateRoute><MyProfilePage /></PrivateRoute>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/" element={<PrivateRoute><HomePage /></PrivateRoute>} />
