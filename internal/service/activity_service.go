@@ -32,6 +32,7 @@ type ActivityService interface {
 	GetAll(ctx context.Context, sport, city string) ([]domain.Activity, error)
 	GetMyActivities(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
 	Join(ctx context.Context, activityID, userID uuid.UUID) error
+	GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
 }
 
 type activityService struct {
@@ -119,4 +120,8 @@ func (s *activityService) Join(ctx context.Context, activityID, userID uuid.UUID
 	)
 
 	return nil
+}
+
+func (s *activityService) GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error) {
+	return s.activityRepo.FindJoinedByUserID(ctx, userID)
 }

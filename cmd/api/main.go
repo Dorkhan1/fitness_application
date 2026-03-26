@@ -96,6 +96,7 @@ func main() {
 			protected.GET("/activities/:id", activityHandler.GetByID)
 			protected.GET("/activities/my", activityHandler.GetMyActivities)
 			protected.POST("/activities/:id/join", activityHandler.Join)
+			protected.GET("/activities/joined", activityHandler.GetJoinedActivities)
 
 			protected.GET("/ai/workout-plan", aiHandler.GenerateWorkoutPlan)
 			protected.GET("/ai/nutrition-plan", aiHandler.GenerateNutritionPlan)

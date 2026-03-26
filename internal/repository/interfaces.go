@@ -34,6 +34,7 @@ type ActivityRepository interface {
 	FindByCreatorID(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
 	Update(ctx context.Context, activity *domain.Activity) error
 	AddParticipant(ctx context.Context, activityID, userID uuid.UUID) error
+	FindJoinedByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
 }
 
 type NotificationRepository interface {

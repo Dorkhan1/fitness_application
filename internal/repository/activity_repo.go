@@ -87,3 +87,17 @@ func (r *activityRepo) AddParticipant(ctx context.Context, activityID, userID uu
 	}
 	return nil
 }
+
+func (r *activityRepo) FindJoinedByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error) {
+	var activities []domain.Activity
+	err := r.db.WithContext(ctx).
+		Preload("Creator").
+		Preload("Participants").
+		Joins("JOIN activity_participants ON activity_participants.activity_id = activities.id").
+		Where("activity_participants.user_id = ? AND activities.creator_id != ?", userID, userID).
+		Find(&activities).Error
+	if err != nil {
+		return nil, fmt.Errorf("activityRepo.FindJoinedByUserID: %w", err)
+	}
+	return activities, nil
+}

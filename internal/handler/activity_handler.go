@@ -138,3 +138,22 @@ func (h *ActivityHandler) Join(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "successfully joined activity"})
 }
+
+func (h *ActivityHandler) GetJoinedActivities(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	activities, err := h.activityService.GetJoinedActivities(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get joined activities"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"activities": activities,
+		"total":      len(activities),
+	})
+}
