@@ -8,7 +8,7 @@ import ActivitiesPage from '../../pages/ActivitiesPage/ActivitiesPage'
 import ChatPage from '../../pages/ChatPage/ChatPage'
 import ProfileSetupPage from '../../pages/ProfileSetupPage/ProfileSetupPage'
 import MyProfilePage from '../../pages/MyProfilePage/MyProfilePage'
-
+import AiPage from '../../pages/AiPage/AiPage'
 const PrivateRoute = ({ children }) => {
   const { token, loading } = useAuth()
   if (loading) return <div>Загрузка...</div>
@@ -19,6 +19,7 @@ const AppRouter = () => {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/ai" element={<PrivateRoute><AiPage /></PrivateRoute>} />
         <Route path="/profile/me" element={<PrivateRoute><MyProfilePage /></PrivateRoute>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
