@@ -4,6 +4,7 @@ import { getMyProfile } from '../../features/profile/api/profileApi'
 import { getMatches } from '../../features/matching/api/matchingApi'
 import { getMyActivities } from '../../features/activities/api/activitiesApi'
 import SportBackground from '../../shared/ui/SportBackground'
+import Navbar from '../../widgets/Navbar/Navbar'
 
 const SPORT_COLORS = {
   tennis: { bg: '#2a1f18', border: '#3a2510', text: '#E07B39', dot: '#E07B39' },
@@ -100,26 +101,7 @@ const MyProfilePage = () => {
       <div className="relative z-10">
 
         {/* Navbar */}
-        <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-              </svg>
-            </div>
-            <span className="text-white font-medium text-sm">FitMatch</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate(-1)}
-              className="text-[#555] hover:text-white transition-colors"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M19 12H5M12 5l-7 7 7 7"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <Navbar activePage="profile" />
 
         <div className="max-w-lg mx-auto pb-12">
 

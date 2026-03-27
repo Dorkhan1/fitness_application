@@ -8,8 +8,18 @@ export const getActivities = async (filters = {}) => {
   return response.data
 }
 
+export const getActivityById = async (id) => {
+  const response = await api.get(`/activities/${id}`)
+  return response.data
+}
+
 export const getMyActivities = async () => {
   const response = await api.get('/activities/my')
+  return response.data
+}
+
+export const getJoinedActivities = async () => {
+  const response = await api.get('/activities/joined')
   return response.data
 }
 

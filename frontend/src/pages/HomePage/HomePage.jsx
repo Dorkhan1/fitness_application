@@ -11,6 +11,7 @@ import {
 import { getUserProfile } from '../../features/profile/api/profileApi'
 import SwipeCard from '../../widgets/PartnerCard/SwipeCard'
 import SportBackground from '../../shared/ui/SportBackground'
+import Navbar from '../../widgets/Navbar/Navbar'
 
 const LEVELS = ['all', 'beginner', 'intermediate', 'advanced']
 
@@ -108,22 +109,27 @@ const HomePage = () => {
     if (!current) return
     setSwipeAnim('right')
     try {
-      const result = await likeUser(current.profile.user_id)
-      if (result.is_match) {
-        // Взаимный матч!
-        setTimeout(() => {
-          setShowMatch(current.profile)
-          fetchMatches() // обновляем список матчей
-        }, 400)
-      }
-    } catch (e) {
+    const result = await likeUser(current.profile.user_id)
+    if (result.is_match) {
+      setTimeout(() => {
+        setShowMatch(current.profile)
+        fetchMatches()
+      }, 400)
+    }
+  } catch (e) {
+    const status = e.response?.status
+    if (status === 409) {
+      // Уже лайкали этого пользователя — просто пропускаем молча
+      console.log('Already liked this user, skipping...')
+    } else {
       console.error(e)
     }
-    setTimeout(() => {
-      setCurrentIndex(prev => prev + 1)
-      setSwipeAnim(null)
-    }, 350)
   }
+  setTimeout(() => {
+    setCurrentIndex(prev => prev + 1)
+    setSwipeAnim(null)
+  }, 350)
+}
 
   const handleDeleteMatch = async (matchId) => {
     try {
@@ -161,55 +167,7 @@ const HomePage = () => {
     <div className="relative z-10 flex flex-col flex-1">
 
       {/* Navbar */}
-      <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-              <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-            </svg>
-          </div>
-          <span className="text-white font-medium text-sm">FitMatch</span>
-        </div>
-        <div className="flex items-center gap-5">
-          <button onClick={() => navigate('/')} className="text-[#E07B39]">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-          </button>
-          <button onClick={() => navigate('/activities')} className="text-[#555] hover:text-white transition-colors">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3" y="4" width="18" height="18" rx="2"/>
-              <line x1="16" y1="2" x2="16" y2="6"/>
-              <line x1="8" y1="2" x2="8" y2="6"/>
-              <line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-          </button>
-          <button onClick={() => navigate('/chat')} className="text-[#555] hover:text-white transition-colors relative">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            {matches.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E07B39] rounded-full text-white text-xs flex items-center justify-center">
-                {matches.length}
-              </span>
-            )}
-          </button>
-          <button onClick={() => navigate('/profile/me')} className="text-[#555] hover:text-white transition-colors">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-          </button>
-          <button onClick={logout} className="text-[#555] hover:text-white transition-colors">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+      <Navbar activePage="home" />
 
       {/* Matches strip */}
       {matches.length > 0 && (
