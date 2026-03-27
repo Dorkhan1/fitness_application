@@ -87,10 +87,19 @@ const MyProfilePage = () => {
   const getDays = () =>
     profile?.availability?.split(',').filter(Boolean) || []
 
+  const anim = (delay) => ({
+    transition: `opacity 0.5s ease ${delay}s, transform 0.5s ease ${delay}s`,
+    opacity: visible ? 1 : 0,
+    transform: visible ? 'translateY(0)' : 'translateY(20px)',
+  })
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#141414] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-[#555] text-sm">Loading profile...</p>
+        </div>
       </div>
     )
   }
@@ -100,14 +109,13 @@ const MyProfilePage = () => {
       <SportBackground />
       <div className="relative z-10">
 
-        {/* Navbar */}
         <Navbar activePage="profile" />
 
         <div className="max-w-lg mx-auto pb-12">
 
           {/* Cover banner */}
           <div
-            className="relative h-36 overflow-hidden"
+            className="relative h-36 overflow-hidden anim-fade-in"
             style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #1a1208 100%)' }}
           >
             <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} viewBox="0 0 600 144" preserveAspectRatio="xMidYMid slice">
@@ -136,21 +144,21 @@ const MyProfilePage = () => {
             {/* Edit button */}
             <button
               onClick={() => setShowEdit(true)}
-              className="absolute top-3 right-3 bg-black/40 border border-white/20 rounded-lg px-3 py-1.5 text-white/70 text-xs hover:bg-black/60 transition-colors"
+              className="absolute top-3 right-3 bg-black/40 border border-white/20 rounded-lg px-3 py-1.5 text-white/70 text-xs hover:bg-black/60 hover:text-white transition-all anim-fade-in delay-3"
             >
               Edit profile
             </button>
 
             {/* Avatar */}
             <div
-              className="absolute -bottom-9 left-6 w-18 h-18 rounded-full bg-[#2a1f18] flex items-center justify-center"
+              className="absolute -bottom-9 left-6 rounded-full bg-[#2a1f18] flex items-center justify-center"
               style={{
                 width: '72px',
                 height: '72px',
                 border: '3px solid #141414',
                 boxShadow: '0 0 0 3px #E07B39',
-                transition: 'transform 0.4s ease',
-                transform: visible ? 'scale(1)' : 'scale(0.5)',
+                transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                transform: visible ? 'scale(1)' : 'scale(0.3)',
               }}
             >
               {profile?.avatar_url ? (
@@ -167,19 +175,12 @@ const MyProfilePage = () => {
           <div className="px-6 pt-12">
 
             {/* Name */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.1s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="mb-4"
-            >
+            <div style={anim(0.1)} className="mb-4">
               <h1 className="text-white text-xl font-medium mb-1">
                 {profile?.first_name} {profile?.last_name}
               </h1>
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#4CAF82]"></div>
+                <div className="w-1.5 h-1.5 rounded-full bg-[#4CAF82] animate-pulse"></div>
                 <span className="text-[#4CAF82] text-xs">Online</span>
                 <span className="text-[#333]">·</span>
                 <span className="text-[#555] text-xs">{profile?.city}</span>
@@ -191,21 +192,20 @@ const MyProfilePage = () => {
             </div>
 
             {/* Body stats */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.2s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="grid grid-cols-4 gap-2 mb-3"
-            >
+            <div style={anim(0.2)} className="grid grid-cols-4 gap-2 mb-3">
               {[
                 { label: 'Age', value: profile?.age },
                 { label: 'kg', value: profile?.weight },
                 { label: 'cm', value: profile?.height },
                 { label: 'Gender', value: profile?.gender?.[0]?.toUpperCase() },
-              ].map(stat => (
-                <div key={stat.label} className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 text-center">
+              ].map((stat, i) => (
+                <div
+                  key={stat.label}
+                  className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 text-center card-hover"
+                  style={{
+                    transitionDelay: `${i * 0.05}s`,
+                  }}
+                >
                   <p className="text-[#E07B39] text-lg font-medium">{stat.value || '—'}</p>
                   <p className="text-[#555] text-xs mt-1">{stat.label}</p>
                 </div>
@@ -213,15 +213,8 @@ const MyProfilePage = () => {
             </div>
 
             {/* Activity stats */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.25s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="grid grid-cols-2 gap-2 mb-3"
-            >
-              <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 flex items-center gap-3">
+            <div style={anim(0.25)} className="grid grid-cols-2 gap-2 mb-3">
+              <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 flex items-center gap-3 card-hover">
                 <div className="w-9 h-9 bg-[#2a1f18] rounded-lg flex items-center justify-center shrink-0">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="#E07B39" stroke="none">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -232,7 +225,7 @@ const MyProfilePage = () => {
                   <p className="text-[#555] text-xs">Matches</p>
                 </div>
               </div>
-              <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 flex items-center gap-3">
+              <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-3 flex items-center gap-3 card-hover">
                 <div className="w-9 h-9 bg-[#1a2420] rounded-lg flex items-center justify-center shrink-0">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2">
                     <rect x="3" y="4" width="18" height="18" rx="2"/>
@@ -249,22 +242,17 @@ const MyProfilePage = () => {
             </div>
 
             {/* Sports */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.3s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3"
-            >
+            <div style={anim(0.3)} className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3">
               <p className="text-[#555] text-xs uppercase tracking-wider mb-3">Sports</p>
               <div className="flex flex-wrap gap-2">
-                {getSports().map(sport => {
+                {getSports().length === 0 ? (
+                  <p className="text-[#333] text-xs">No sports added yet</p>
+                ) : getSports().map(sport => {
                   const color = SPORT_COLORS[sport.trim()] || getDefaultColor()
                   return (
                     <div
                       key={sport}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium capitalize"
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium capitalize hover:scale-105 transition-transform"
                       style={{ background: color.bg, border: `1px solid ${color.border}`, color: color.text }}
                     >
                       <div className="w-1.5 h-1.5 rounded-full" style={{ background: color.dot }}></div>
@@ -276,20 +264,15 @@ const MyProfilePage = () => {
             </div>
 
             {/* Availability */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.35s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3"
-            >
+            <div style={anim(0.35)} className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3">
               <p className="text-[#555] text-xs uppercase tracking-wider mb-3">Availability</p>
               <div className="flex flex-wrap gap-2">
-                {getDays().map(day => (
+                {getDays().length === 0 ? (
+                  <p className="text-[#333] text-xs">No days added yet</p>
+                ) : getDays().map(day => (
                   <span
                     key={day}
-                    className="bg-[#252525] border border-[#333] text-[#aaa] text-xs px-3 py-1.5 rounded-full capitalize"
+                    className="bg-[#252525] border border-[#333] text-[#aaa] text-xs px-3 py-1.5 rounded-full capitalize hover:border-[#E07B39]/30 transition-colors"
                   >
                     {day.trim()}
                   </span>
@@ -298,14 +281,7 @@ const MyProfilePage = () => {
             </div>
 
             {/* Goal & Bio */}
-            <div
-              style={{
-                transition: 'all 0.5s ease 0.4s',
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              }}
-              className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4"
-            >
+            <div style={anim(0.4)} className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4">
               {profile?.goal && (
                 <>
                   <p className="text-[#555] text-xs uppercase tracking-wider mb-2">Goal</p>
@@ -318,6 +294,9 @@ const MyProfilePage = () => {
                   <p className="text-[#aaa] text-sm leading-relaxed">{profile.bio}</p>
                 </>
               )}
+              {!profile?.goal && !profile?.bio && (
+                <p className="text-[#333] text-xs">No bio added yet</p>
+              )}
             </div>
 
           </div>
@@ -325,12 +304,15 @@ const MyProfilePage = () => {
 
         {/* Edit Modal */}
         {showEdit && (
-          <div className="fixed inset-0 bg-black/80 flex items-end justify-center z-50">
-            <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-t-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-black/80 flex items-end justify-center z-50 anim-fade-in">
+            <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-t-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto anim-slide-up">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-white text-lg font-medium">Edit Profile</h2>
-                  <button onClick={() => setShowEdit(false)} className="text-[#555] hover:text-white transition-colors">
+                  <button
+                    onClick={() => setShowEdit(false)}
+                    className="text-[#555] hover:text-white hover:rotate-90 transition-all duration-200"
+                  >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <line x1="18" y1="6" x2="6" y2="18"/>
                       <line x1="6" y1="6" x2="18" y2="18"/>
@@ -449,9 +431,16 @@ const MyProfilePage = () => {
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="w-full h-10 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+                    className="w-full h-10 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
                   >
-                    {saving ? 'Saving...' : 'Save changes'}
+                    {saving ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                        </svg>
+                        Saving...
+                      </span>
+                    ) : 'Save changes'}
                   </button>
                 </div>
               </div>

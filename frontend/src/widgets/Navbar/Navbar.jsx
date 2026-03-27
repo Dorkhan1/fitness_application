@@ -25,7 +25,6 @@ const Navbar = ({ activePage }) => {
     return () => clearInterval(interval)
   }, [])
 
-  // Закрыть при клике вне
   useEffect(() => {
     const handleClick = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
@@ -62,11 +61,35 @@ const Navbar = ({ activePage }) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
+  const navBtn = (page, onClick, icon) => (
+    <button
+      onClick={onClick}
+      className={`relative transition-all hover:scale-110 active:scale-95 ${
+        activePage === page
+          ? 'text-[#E07B39]'
+          : 'text-[#555] hover:text-white'
+      }`}
+    >
+      {icon}
+      {/* Active indicator */}
+      {activePage === page && (
+        <div
+          className="absolute -bottom-[18px] left-1/2 w-1 h-1 rounded-full bg-[#E07B39]"
+          style={{ transform: 'translateX(-50%)' }}
+        />
+      )}
+    </button>
+  )
+
   return (
-    <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between flex-shrink-0 relative z-20">
+    <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between shrink-0 relative z-20 anim-fade-down">
+
       {/* Logo */}
-      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-        <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center">
+      <div
+        className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+        onClick={() => navigate('/')}
+      >
+        <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center hover:scale-110 transition-transform">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
             <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
           </svg>
@@ -78,54 +101,66 @@ const Navbar = ({ activePage }) => {
       <div className="flex items-center gap-5">
 
         {/* Home */}
-        <button onClick={() => navigate('/')} className={activePage === 'home' ? 'text-[#E07B39]' : 'text-[#555] hover:text-white transition-colors'}>
+        {navBtn('home', () => navigate('/'), (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
           </svg>
-        </button>
+        ))}
 
         {/* Activities */}
-        <button onClick={() => navigate('/activities')} className={activePage === 'activities' ? 'text-[#E07B39]' : 'text-[#555] hover:text-white transition-colors'}>
+        {navBtn('activities', () => navigate('/activities'), (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <rect x="3" y="4" width="18" height="18" rx="2"/>
             <line x1="16" y1="2" x2="16" y2="6"/>
             <line x1="8" y1="2" x2="8" y2="6"/>
             <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
-        </button>
+        ))}
 
         {/* Chat */}
-        <button onClick={() => navigate('/chat')} className={activePage === 'chat' ? 'text-[#E07B39]' : 'text-[#555] hover:text-white transition-colors'}>
+        {navBtn('chat', () => navigate('/chat'), (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
-        </button>
+        ))}
 
         {/* Notifications */}
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className={`relative ${showNotifs ? 'text-[#E07B39]' : 'text-[#555] hover:text-white transition-colors'}`}
+            className={`relative transition-all hover:scale-110 active:scale-95 ${
+              showNotifs ? 'text-[#E07B39]' : 'text-[#555] hover:text-white'
+            }`}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E07B39] rounded-full text-white text-xs flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E07B39] rounded-full text-white text-xs flex items-center justify-center pulse-orange">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
-          {/* Notifications dropdown */}
+          {/* Dropdown */}
           {showNotifs && (
-            <div className="absolute right-0 top-8 w-72 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl shadow-xl overflow-hidden">
+            <div className="absolute right-0 top-8 w-72 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl shadow-xl overflow-hidden anim-scale-in">
               <div className="flex items-center justify-between px-4 py-3 border-b border-[#2a2a2a]">
-                <p className="text-white text-sm font-medium">Notifications</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-white text-sm font-medium">Notifications</p>
+                  {unreadCount > 0 && (
+                    <span className="bg-[#E07B39] text-white text-xs px-1.5 py-0.5 rounded-full">
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
                 {unreadCount > 0 && (
-                  <button onClick={handleMarkAll} className="text-[#E07B39] text-xs hover:text-[#c96d2e] transition-colors">
+                  <button
+                    onClick={handleMarkAll}
+                    className="text-[#E07B39] text-xs hover:text-[#c96d2e] transition-colors"
+                  >
                     Mark all read
                   </button>
                 )}
@@ -133,26 +168,37 @@ const Navbar = ({ activePage }) => {
 
               <div className="max-h-72 overflow-y-auto">
                 {notifications.length === 0 ? (
-                  <div className="px-4 py-6 text-center">
+                  <div className="px-4 py-8 text-center">
+                    <div className="w-10 h-10 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-3">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                      </svg>
+                    </div>
                     <p className="text-[#444] text-xs">No notifications yet</p>
                   </div>
                 ) : (
-                  notifications.map(notif => (
+                  notifications.map((notif, index) => (
                     <button
                       key={notif.id}
                       onClick={() => handleNotifClick(notif)}
                       className={`w-full px-4 py-3 flex items-start gap-3 hover:bg-[#252525] transition-colors text-left border-b border-[#222] last:border-0 ${
                         !notif.is_read ? 'bg-[#1e1e1e]' : ''
                       }`}
+                      style={{
+                        animation: `fadeUp 0.3s ease ${index * 0.05}s both`,
+                      }}
                     >
-                      <span className="text-base flex-shrink-0">{getNotifIcon(notif.type)}</span>
+                      <span className="text-base shrink-0" style={{ fontSize: '16px' }}>
+                        {getNotifIcon(notif.type)}
+                      </span>
                       <div className="flex-1 min-w-0">
                         <p className="text-white text-xs font-medium">{notif.title}</p>
                         <p className="text-[#555] text-xs mt-0.5 line-clamp-2">{notif.body}</p>
                         <p className="text-[#333] text-xs mt-1">{formatTime(notif.created_at)}</p>
                       </div>
                       {!notif.is_read && (
-                        <div className="w-2 h-2 rounded-full bg-[#E07B39] flex-shrink-0 mt-1"></div>
+                        <div className="w-2 h-2 rounded-full bg-[#E07B39] shrink-0 mt-1 pulse-orange"></div>
                       )}
                     </button>
                   ))
@@ -163,15 +209,18 @@ const Navbar = ({ activePage }) => {
         </div>
 
         {/* Profile */}
-        <button onClick={() => navigate('/profile/me')} className={activePage === 'profile' ? 'text-[#E07B39]' : 'text-[#555] hover:text-white transition-colors'}>
+        {navBtn('profile', () => navigate('/profile/me'), (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
-        </button>
+        ))}
 
         {/* Logout */}
-        <button onClick={logout} className="text-[#555] hover:text-white transition-colors">
+        <button
+          onClick={logout}
+          className="text-[#555] hover:text-red-400 hover:scale-110 active:scale-95 transition-all"
+        >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <polyline points="16 17 21 12 16 7"/>

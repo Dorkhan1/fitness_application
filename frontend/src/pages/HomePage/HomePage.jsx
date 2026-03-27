@@ -58,20 +58,36 @@ const HomePage = () => {
   }
 
   const fetchSuggestions = async (f = appliedFilters) => {
-    setLoading(true)
-    try {
-      const data = await getSuggestions({
+  setLoading(true)
+  try {
+    const [suggestionsData, matchesData] = await Promise.all([
+      getSuggestions({
         sport: f.sport,
         level: f.level === 'all' ? '' : f.level,
-      })
-      setSuggestions(data.suggestions || [])
-      setCurrentIndex(0)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
+      }),
+      getMatches(),
+    ])
+
+    const matchList = matchesData.matches || []
+
+    // Собираем ID уже замаченных пользователей
+    const matchedIds = new Set(
+      matchList.flatMap(m => [m.sender_id, m.receiver_id])
+    )
+
+    // Фильтруем suggestions — убираем уже замаченных
+    const filtered = (suggestionsData.suggestions || []).filter(
+      s => !matchedIds.has(s.profile.user_id)
+    )
+
+    setSuggestions(filtered)
+    setCurrentIndex(0)
+  } catch (err) {
+    console.error(err)
+  } finally {
+    setLoading(false)
   }
+}
 
   useEffect(() => {
     // Получаем myId из токена
@@ -215,118 +231,137 @@ const HomePage = () => {
 
       {/* Content */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
+        {/* Content */}
+<div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
 
+  {/* Top bar */}
+  <div className="flex items-center justify-between w-full max-w-xs mb-5 relative z-10"
+    style={{
+      animation: 'fadeDown 0.4s ease both',
+    }}
+  >
+    <p className="text-[#555] text-xs uppercase tracking-wider">
+      Partners · Astana
+    </p>
+    <button
+      onClick={() => setShowFilters(true)}
+      className={`flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-colors ${
+        appliedFilters.sport || appliedFilters.level !== 'all'
+          ? 'border-[#E07B39] text-[#E07B39]'
+          : 'border-[#2a2a2a] text-[#555] hover:border-[#444]'
+      }`}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="4" y1="6" x2="20" y2="6"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+        <line x1="12" y1="18" x2="12" y2="18" strokeLinecap="round"/>
+      </svg>
+      Filters {appliedFilters.sport || appliedFilters.level !== 'all' ? '·' : ''}
+    </button>
+  </div>
 
-        {/* Top bar */}
-        <div className="flex items-center justify-between w-full max-w-xs mb-5 relative z-10">
-          <p className="text-[#555] text-xs uppercase tracking-wider">
-            Partners · Astana
-          </p>
-          <button
-            onClick={() => setShowFilters(true)}
-            className={`flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-colors ${
-              appliedFilters.sport || appliedFilters.level !== 'all'
-                ? 'border-[#E07B39] text-[#E07B39]'
-                : 'border-[#2a2a2a] text-[#555] hover:border-[#444]'
-            }`}
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="4" y1="6" x2="20" y2="6"/>
-              <line x1="8" y1="12" x2="16" y2="12"/>
-              <line x1="12" y1="18" x2="12" y2="18" strokeLinecap="round"/>
-            </svg>
-            Filters {appliedFilters.sport || appliedFilters.level !== 'all' ? '·' : ''}
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[#555] text-sm">Finding partners...</p>
-          </div>
-        ) : !current ? (
-          <div className="text-center relative z-10">
-            <div className="w-16 h-16 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            </div>
-            <p className="text-white text-lg font-medium mb-2">No more partners</p>
-            <p className="text-[#555] text-sm mb-4">Check back later!</p>
-            <button
-              onClick={() => fetchSuggestions()}
-              className="text-[#E07B39] text-sm border border-[#E07B39]/30 px-4 h-9 rounded-lg hover:bg-[#E07B39]/10 transition-colors"
-            >
-              Refresh
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="relative mb-6 z-10" style={{ width: '300px', height: '420px' }}>
-              {next && (
-                <div
-                  className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl"
-                  style={{ transform: 'scale(0.95) translateY(10px)', zIndex: 0 }}
-                />
-              )}
-              <div
-                className="absolute inset-0"
-                style={{
-                  zIndex: 1,
-                  transform: swipeAnim === 'left'
-                    ? 'translateX(-150%) rotate(-20deg)'
-                    : swipeAnim === 'right'
-                    ? 'translateX(150%) rotate(20deg)'
-                    : 'translateX(0) rotate(0)',
-                  transition: swipeAnim ? 'transform 0.35s ease' : 'transform 0.1s ease',
-                  pointerEvents: swipeAnim ? 'none' : 'auto',
-                }}
-              >
-                <SwipeCard
-                  key={current.profile.user_id}
-                  profile={current.profile}
-                  score={current.score}
-                  onSwipeLeft={handleSwipeLeft}
-                  onSwipeRight={handleSwipeRight}
-                  onViewProfile={() => navigate(`/profile/${current.profile.user_id}`)}
-                />
-              </div>
-            </div>
-
-            {/* Buttons */}
-            <div className="flex items-center gap-5 relative z-10">
-              <button
-                onClick={handleSwipeLeft}
-                className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-red-500/50 hover:bg-red-500/10 transition-all"
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E05555" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"/>
-                  <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
-              <button
-                onClick={() => navigate(`/profile/${current.profile.user_id}`)}
-                className="w-11 h-11 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-[#E07B39]/50 transition-all"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="1.8">
-                  <circle cx="11" cy="11" r="8"/>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                </svg>
-              </button>
-              <button
-                onClick={handleSwipeRight}
-                className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-green-500/50 hover:bg-green-500/10 transition-all"
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2.5">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-              </button>
-            </div>
-          </>
+  {loading ? (
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+      <p className="text-[#555] text-sm">Finding partners...</p>
+    </div>
+  ) : !current ? (
+    <div className="text-center relative z-10" style={{ animation: 'fadeUp 0.5s ease both' }}>
+      <div className="w-16 h-16 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <p className="text-white text-lg font-medium mb-2">No more partners</p>
+      <p className="text-[#555] text-sm mb-4">Check back later!</p>
+      <button
+        onClick={() => fetchSuggestions()}
+        className="text-[#E07B39] text-sm border border-[#E07B39]/30 px-4 h-9 rounded-lg hover:bg-[#E07B39]/10 transition-colors"
+      >
+        Refresh
+      </button>
+    </div>
+  ) : (
+    <>
+      {/* Card stack */}
+      <div
+        className="relative mb-6 z-10"
+        style={{
+          width: '300px',
+          height: '420px',
+          animation: 'fadeUp 0.5s ease 0.1s both',
+        }}
+      >
+        {next && (
+          <div
+            className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl"
+            style={{ transform: 'scale(0.95) translateY(10px)', zIndex: 0 }}
+          />
         )}
+        <div
+          className="absolute inset-0"
+          style={{
+            zIndex: 1,
+            transform: swipeAnim === 'left'
+              ? 'translateX(-150%) rotate(-20deg)'
+              : swipeAnim === 'right'
+              ? 'translateX(150%) rotate(20deg)'
+              : 'translateX(0) rotate(0)',
+            transition: swipeAnim ? 'transform 0.35s ease' : 'transform 0.1s ease',
+            pointerEvents: swipeAnim ? 'none' : 'auto',
+          }}
+        >
+          <SwipeCard
+            key={current.profile.user_id}
+            profile={current.profile}
+            score={current.score}
+            onSwipeLeft={handleSwipeLeft}
+            onSwipeRight={handleSwipeRight}
+            onViewProfile={() => navigate(`/profile/${current.profile.user_id}`)}
+          />
+        </div>
+      </div>
+
+      {/* Buttons */}
+      <div
+        className="flex items-center gap-5 relative z-10"
+        style={{ animation: 'fadeUp 0.5s ease 0.2s both' }}
+      >
+        <button
+          onClick={handleSwipeLeft}
+          className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-red-500/50 hover:bg-red-500/10 hover:scale-110 transition-all"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E05555" strokeWidth="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+        <button
+          onClick={() => navigate(`/profile/${current.profile.user_id}`)}
+          className="w-11 h-11 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-[#E07B39]/50 hover:scale-110 transition-all"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="1.8">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <button
+          onClick={handleSwipeRight}
+          className="w-14 h-14 rounded-full bg-[#1e1e1e]/80 border border-[#333] flex items-center justify-center hover:border-green-500/50 hover:bg-green-500/10 hover:scale-110 transition-all"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </button>
+      </div>
+      </>
+    )}
+  </div>
+
+        
       </div>
 
       {/* Filters modal */}
