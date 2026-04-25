@@ -32,6 +32,7 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	profileRepo := repository.NewProfileRepository(db)
 	activityRepo := repository.NewActivityRepository(db)
+	messageRepo := repository.NewMessageRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
 	likeRepo := repository.NewLikeRepository(db)
 	matchRepo := repository.NewMatchRepository(db)
@@ -45,13 +46,12 @@ func main() {
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
 	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
 
-
 	// Handlers
 	authHandler := handler.NewAuthHandler(authService)
 	profileHandler := handler.NewProfileHandler(profileService)
 	matchingHandler := handler.NewMatchingHandler(matchingService)
 	activityHandler := handler.NewActivityHandler(activityService)
-	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService)
+	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 	matchHandler := handler.NewMatchHandler(matchService)
@@ -110,6 +110,8 @@ func main() {
 			protected.POST("/skip/:user_id", matchHandler.Skip)
 			protected.GET("/matches", matchHandler.GetMatches)
 			protected.DELETE("/matches/:match_id", matchHandler.DeleteMatch)
+
+			protected.GET("/chat/history/:user_id", chatHandler.GetChatHistory)
 		}
 	}
 

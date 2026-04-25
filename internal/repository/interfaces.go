@@ -57,3 +57,8 @@ type MatchRepository interface {
 	FindByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Match, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 }
+
+type MessageRepository interface {
+    Create(ctx context.Context, message *domain.Message) error
+    FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, limit int) ([]domain.Message, error)
+}

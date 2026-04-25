@@ -1,19 +1,19 @@
 package handler
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"sync"
-	"context"
 
+	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
+	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/Dorkhan1/fitness-app/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	"github.com/Dorkhan1/fitness-app/internal/domain"
-
 )
 
 var upgrader = websocket.Upgrader{
@@ -32,13 +32,15 @@ type ChatHandler struct {
 	mu        sync.RWMutex
 	jwtSecret string
 	notificationService service.NotificationService
+	messageRepo         repository.MessageRepository
 }
 
-func NewChatHandler(jwtSecret string, notificationService service.NotificationService) *ChatHandler {
+func NewChatHandler(jwtSecret string, notificationService service.NotificationService, messageRepo repository.MessageRepository) *ChatHandler {
 	return &ChatHandler{
 		clients:             make(map[uuid.UUID]*Client),
 		jwtSecret:           jwtSecret,
 		notificationService: notificationService,
+		messageRepo:         messageRepo,
 	}
 }
 
@@ -105,6 +107,16 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 			conn.WriteJSON(gin.H{"error": "invalid receiver_id"})
 			continue
 		}
+		// Сохраняем сообщение в БД
+		message := &domain.Message{
+		SenderID:   userID,
+		ReceiverID: receiverID,
+		Content:    msg.Content,
+		IsRead:     false,
+		}
+		if err := h.messageRepo.Create(context.Background(), message); err != nil {
+			log.Printf("failed to save message: %v", err)
+		}
 
 		h.mu.RLock()
 		receiver, online := h.clients[receiverID]
@@ -135,4 +147,29 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 			"online":  online,
 		})
 	}
+}
+
+func (h *ChatHandler) GetChatHistory(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	receiverID, err := uuid.Parse(c.Param("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user_id"})
+		return
+	}
+
+	messages, err := h.messageRepo.FindByUsers(c.Request.Context(), userID, receiverID, 100)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get chat history"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"messages": messages,
+		"total":    len(messages),
+	})
 }
