@@ -36,11 +36,12 @@ func main() {
 	notificationRepo := repository.NewNotificationRepository(db)
 	likeRepo := repository.NewLikeRepository(db)
 	matchRepo := repository.NewMatchRepository(db)
+	skipRepo := repository.NewSkipRepository(db)
 
 	// Services
 	authService := service.NewAuthService(userRepo, &cfg.JWT)
 	profileService := service.NewProfileService(profileRepo)
-	matchingService := service.NewMatchingService(profileRepo)
+	matchingService := service.NewMatchingService(profileRepo, skipRepo)
 	notificationService := service.NewNotificationService(notificationRepo)
 	activityService := service.NewActivityService(activityRepo, notificationService)
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
@@ -54,7 +55,7 @@ func main() {
 	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
-	matchHandler := handler.NewMatchHandler(matchService)
+	matchHandler := handler.NewMatchHandler(matchService, skipRepo)
 
 	r := gin.Default()
 

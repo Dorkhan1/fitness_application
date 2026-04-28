@@ -62,3 +62,9 @@ type MessageRepository interface {
     Create(ctx context.Context, message *domain.Message) error
     FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, limit int) ([]domain.Message, error)
 }
+
+type SkipRepository interface {
+	Create(ctx context.Context, skip *domain.Skip) error
+	FindByUsers(ctx context.Context, senderID, receiverID uuid.UUID) (*domain.Skip, error)
+	FindAllBySender(ctx context.Context, senderID uuid.UUID) ([]uuid.UUID, error)
+}

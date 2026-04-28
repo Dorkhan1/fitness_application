@@ -181,3 +181,17 @@ func (l *Like) BeforeCreate(tx *gorm.DB) error {
 	}
 	return nil
 }
+
+type Skip struct {
+	ID         uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	SenderID   uuid.UUID `gorm:"type:uuid;not null" json:"sender_id"`
+	ReceiverID uuid.UUID `gorm:"type:uuid;not null" json:"receiver_id"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (s *Skip) BeforeCreate(tx *gorm.DB) error {
+	if s.ID == uuid.Nil {
+		s.ID = uuid.New()
+	}
+	return nil
+}

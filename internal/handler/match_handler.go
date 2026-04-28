@@ -4,7 +4,9 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
+	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/Dorkhan1/fitness-app/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -12,10 +14,14 @@ import (
 
 type MatchHandler struct {
 	matchService service.MatchService
+	skipRepo     repository.SkipRepository
 }
 
-func NewMatchHandler(matchService service.MatchService) *MatchHandler {
-	return &MatchHandler{matchService: matchService}
+func NewMatchHandler(matchService service.MatchService, skipRepo repository.SkipRepository) *MatchHandler {
+	return &MatchHandler{
+		matchService: matchService,
+		skipRepo:     skipRepo,
+	}
 }
 
 func (h *MatchHandler) Like(c *gin.Context) {
@@ -73,7 +79,19 @@ func (h *MatchHandler) Skip(c *gin.Context) {
 		return
 	}
 
-	if err := h.matchService.Skip(c.Request.Context(), userID, receiverID); err != nil {
+	// Проверяем не скипали ли уже
+	existing, err := h.skipRepo.FindByUsers(c.Request.Context(), userID, receiverID)
+	if err == nil && existing != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "Already skipped"})
+		return
+	}
+
+	// Сохраняем скип
+	skip := &domain.Skip{
+		SenderID:   userID,
+		ReceiverID: receiverID,
+	}
+	if err := h.skipRepo.Create(c.Request.Context(), skip); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to skip user"})
 		return
 	}

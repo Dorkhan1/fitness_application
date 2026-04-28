@@ -22,30 +22,49 @@ type MatchingService interface {
 
 type matchingService struct {
 	profileRepo repository.ProfileRepository
+	skipRepo    repository.SkipRepository
 }
 
-func NewMatchingService(profileRepo repository.ProfileRepository) MatchingService {
-	return &matchingService{profileRepo: profileRepo}
+func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repository.SkipRepository) MatchingService {
+	return &matchingService{
+		profileRepo: profileRepo,
+		skipRepo:    skipRepo,
+	}
 }
 
 func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) ([]MatchCandidate, error) {
-	// Получаем профиль текущего юзера
 	currentProfile, err := s.profileRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, ErrProfileNotFound
 	}
 
-	// Получаем всех кандидатов кроме себя
 	candidates, err := s.profileRepo.FindCandidates(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
+	// Получаем всех скипнутых
+	skippedIDs, err := s.skipRepo.FindAllBySender(ctx, userID)
+	if err != nil {
+		skippedIDs = []uuid.UUID{}
+	}
+
+	// Создаём map для быстрого поиска
+	skippedMap := make(map[uuid.UUID]bool)
+	for _, id := range skippedIDs {
+		skippedMap[id] = true
+	}
+
 	var results []MatchCandidate
 
 	for _, candidate := range candidates {
-		// Жёсткий фильтр по городу
+		// Фильтр по городу
 		if !strings.EqualFold(candidate.City, currentProfile.City) {
+			continue
+		}
+
+		// Фильтр скипнутых
+		if skippedMap[candidate.UserID] {
 			continue
 		}
 
@@ -56,7 +75,6 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) 
 		})
 	}
 
-	// Сортируем по убыванию score
 	sort.Slice(results, func(i, j int) bool {
 		return results[i].Score > results[j].Score
 	})
