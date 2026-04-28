@@ -173,3 +173,20 @@ func (h *ChatHandler) GetChatHistory(c *gin.Context) {
 		"total":    len(messages),
 	})
 }
+
+func (h *ChatHandler) GetOnlineStatus(c *gin.Context) {
+	userID, err := uuid.Parse(c.Param("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user_id"})
+		return
+	}
+
+	h.mu.RLock()
+	_, online := h.clients[userID]
+	h.mu.RUnlock()
+
+	c.JSON(http.StatusOK, gin.H{
+		"user_id": userID,
+		"online":  online,
+	})
+}

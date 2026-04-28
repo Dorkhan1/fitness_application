@@ -113,6 +113,7 @@ func main() {
 			protected.DELETE("/matches/:match_id", matchHandler.DeleteMatch)
 
 			protected.GET("/chat/history/:user_id", chatHandler.GetChatHistory)
+			protected.GET("/users/:user_id/online", chatHandler.GetOnlineStatus)
 		}
 	}
 
