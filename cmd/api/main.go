@@ -98,6 +98,7 @@ func main() {
 			protected.GET("/activities/my", activityHandler.GetMyActivities)
 			protected.POST("/activities/:id/join", activityHandler.Join)
 			protected.GET("/activities/joined", activityHandler.GetJoinedActivities)
+			protected.DELETE("/activities/:id/leave", activityHandler.LeaveActivity)
 
 			protected.GET("/ai/workout-plan", aiHandler.GenerateWorkoutPlan)
 			protected.GET("/ai/nutrition-plan", aiHandler.GenerateNutritionPlan)

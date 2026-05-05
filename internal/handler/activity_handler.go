@@ -157,3 +157,24 @@ func (h *ActivityHandler) GetJoinedActivities(c *gin.Context) {
 		"total":      len(activities),
 	})
 }
+
+func (h *ActivityHandler) LeaveActivity(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	activityID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid activity_id"})
+		return
+	}
+
+	if err := h.activityService.LeaveActivity(c.Request.Context(), activityID, userID); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "successfully left activity"})
+}

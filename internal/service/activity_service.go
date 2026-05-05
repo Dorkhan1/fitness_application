@@ -33,6 +33,7 @@ type ActivityService interface {
 	GetMyActivities(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
 	Join(ctx context.Context, activityID, userID uuid.UUID) error
 	GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
+	LeaveActivity(ctx context.Context, activityID, userID uuid.UUID) error
 }
 
 type activityService struct {
@@ -124,4 +125,17 @@ func (s *activityService) Join(ctx context.Context, activityID, userID uuid.UUID
 
 func (s *activityService) GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error) {
 	return s.activityRepo.FindJoinedByUserID(ctx, userID)
+}
+
+func (s *activityService) LeaveActivity(ctx context.Context, activityID, userID uuid.UUID) error {
+	activity, err := s.activityRepo.FindByID(ctx, activityID)
+	if err != nil {
+		return errors.New("activity not found")
+	}
+
+	if activity.CreatorID == userID {
+		return errors.New("creator cannot leave their own activity")
+	}
+
+	return s.activityRepo.Leave(ctx, activityID, userID)
 }

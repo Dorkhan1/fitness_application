@@ -101,3 +101,15 @@ func (r *activityRepo) FindJoinedByUserID(ctx context.Context, userID uuid.UUID)
 	}
 	return activities, nil
 }
+
+func (r *activityRepo) Leave(ctx context.Context, activityID, userID uuid.UUID) error {
+	result := r.db.WithContext(ctx).
+		Exec("DELETE FROM activity_participants WHERE activity_id = ? AND user_id = ?", activityID, userID)
+	if result.Error != nil {
+		return fmt.Errorf("activityRepo.Leave: %w", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("activityRepo.Leave: not a participant")
+	}
+	return nil
+}
