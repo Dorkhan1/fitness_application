@@ -20,6 +20,7 @@ type ProfileRepository interface {
 	FindByUserID(ctx context.Context, userID uuid.UUID) (*domain.Profile, error)
 	Update(ctx context.Context, profile *domain.Profile) error
 	FindCandidates(ctx context.Context, userID uuid.UUID) ([]domain.Profile, error)
+	UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarURL string) error
 }
 
 type ActivityFilters struct {

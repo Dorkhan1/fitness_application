@@ -13,10 +13,14 @@ import (
 
 type ProfileHandler struct {
 	profileService service.ProfileService
+	cloudinaryService service.CloudinaryService
 }
 
-func NewProfileHandler(profileService service.ProfileService) *ProfileHandler {
-	return &ProfileHandler{profileService: profileService}
+func NewProfileHandler(profileService service.ProfileService, cloudinaryService service.CloudinaryService) *ProfileHandler {
+	return &ProfileHandler{
+		profileService: profileService,
+		cloudinaryService: cloudinaryService,
+	}
 }
 
 type createProfileRequest struct {
@@ -165,4 +169,43 @@ func (h *ProfileHandler) GetProfileByUserID(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, profile)
+}
+
+func (h *ProfileHandler) UploadAvatar(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	file, header, err := c.Request.FormFile("avatar")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "avatar file is required"})
+		return
+	}
+	defer file.Close()
+
+	// Проверяем размер файла (max 5MB)
+	if header.Size > 5*1024*1024 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file size must not exceed 5MB"})
+		return
+	}
+
+	// Загружаем в Cloudinary
+	url, err := h.cloudinaryService.UploadAvatar(c.Request.Context(), file, userID.String())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to upload avatar"})
+		return
+	}
+
+	// Сохраняем URL в профиль
+	if err := h.profileService.UpdateAvatar(c.Request.Context(), userID, url); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update profile avatar"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":    "avatar uploaded successfully",
+		"avatar_url": url,
+	})
 }

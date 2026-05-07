@@ -46,10 +46,16 @@ func main() {
 	activityService := service.NewActivityService(activityRepo, notificationService)
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
 	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
+	cloudinaryService, err := service.NewCloudinaryService(cfg.Cloudinary.CloudName, cfg.Cloudinary.APIKey, cfg.Cloudinary.APISecret)
+	
+	if err != nil {
+		log.Fatal("failed to init cloudinary:", err)
+	}
 
+	
 	// Handlers
 	authHandler := handler.NewAuthHandler(authService)
-	profileHandler := handler.NewProfileHandler(profileService)
+	profileHandler := handler.NewProfileHandler(profileService, cloudinaryService)
 	matchingHandler := handler.NewMatchingHandler(matchingService)
 	activityHandler := handler.NewActivityHandler(activityService)
 	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo)
@@ -88,6 +94,7 @@ func main() {
 			protected.POST("/profile", profileHandler.CreateProfile)
 			protected.GET("/profile/me", profileHandler.GetMyProfile)
 			protected.PUT("/profile", profileHandler.UpdateProfile)
+			protected.POST("/profile/avatar", profileHandler.UploadAvatar)
 			protected.GET("/profile/:user_id", profileHandler.GetProfileByUserID)
 
 			protected.GET("/match/suggestions", matchingHandler.GetSuggestions)

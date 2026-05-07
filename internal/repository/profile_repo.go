@@ -52,3 +52,13 @@ func (r *profileRepo) FindCandidates(ctx context.Context, userID uuid.UUID) ([]d
 	}
 	return profiles, nil
 }
+
+func (r *profileRepo) UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarURL string) error {
+	if err := r.db.WithContext(ctx).
+		Model(&domain.Profile{}).
+		Where("user_id = ?", userID).
+		Update("avatar_url", avatarURL).Error; err != nil {
+		return fmt.Errorf("profileRepo.UpdateAvatar: %w", err)
+	}
+	return nil
+}

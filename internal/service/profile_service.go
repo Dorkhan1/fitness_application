@@ -17,6 +17,7 @@ type ProfileService interface {
 	GetProfile(ctx context.Context, userID uuid.UUID) (*domain.Profile, error)
 	UpdateProfile(ctx context.Context, userID uuid.UUID, input UpdateProfileInput) (*domain.Profile, error)
 	GetProfileByUserID(ctx context.Context, userID uuid.UUID) (*domain.Profile, error)
+	UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarURL string) error
 }
 
 type CreateProfileInput struct {
@@ -156,4 +157,8 @@ func (s *profileService) GetProfileByUserID(ctx context.Context, userID uuid.UUI
 		return nil, ErrProfileNotFound
 	}
 	return profile, nil
+}
+
+func (s *profileService) UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarURL string) error {
+	return s.profileRepo.UpdateAvatar(ctx, userID, avatarURL)
 }

@@ -7,11 +7,18 @@ import (
 	"github.com/joho/godotenv"
 )
 
+type CloudinaryConfig struct {
+	CloudName string
+	APIKey    string
+	APISecret string
+}
+
 type Config struct {
 	App      AppConfig
 	Database DatabaseConfig
 	JWT      JWTConfig
 	OpenAI   OpenAIConfig
+	Cloudinary CloudinaryConfig
 }
 
 type AppConfig struct {
@@ -66,6 +73,11 @@ func Load() (*Config, error) {
 		OpenAI: OpenAIConfig{
 			APIKey: getEnv("OPENAI_API_KEY", ""),
 			Model:  getEnv("OPENAI_MODEL", "gpt-4o-mini"),
+		},
+		Cloudinary: CloudinaryConfig{
+			CloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
+			APIKey: os.Getenv("CLOUDINARY_API_KEY"),
+			APISecret: os.Getenv("CLOUDINARY_API_SECRET"),
 		},
 	}, nil
 }
