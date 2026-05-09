@@ -21,6 +21,7 @@ type ProfileRepository interface {
 	Update(ctx context.Context, profile *domain.Profile) error
 	FindCandidates(ctx context.Context, userID uuid.UUID) ([]domain.Profile, error)
 	UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarURL string) error
+	SearchByName(ctx context.Context, name string, userID uuid.UUID) ([]domain.Profile, error)
 }
 
 type ActivityFilters struct {

@@ -52,7 +52,7 @@ func main() {
 		log.Fatal("failed to init cloudinary:", err)
 	}
 
-	
+
 	// Handlers
 	authHandler := handler.NewAuthHandler(authService)
 	profileHandler := handler.NewProfileHandler(profileService, cloudinaryService)
@@ -96,6 +96,7 @@ func main() {
 			protected.PUT("/profile", profileHandler.UpdateProfile)
 			protected.POST("/profile/avatar", profileHandler.UploadAvatar)
 			protected.GET("/profile/:user_id", profileHandler.GetProfileByUserID)
+			protected.GET("/users/search", profileHandler.SearchUsers)
 
 			protected.GET("/match/suggestions", matchingHandler.GetSuggestions)
 

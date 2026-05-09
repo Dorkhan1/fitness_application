@@ -209,3 +209,28 @@ func (h *ProfileHandler) UploadAvatar(c *gin.Context) {
 		"avatar_url": url,
 	})
 }
+
+func (h *ProfileHandler) SearchUsers(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	name := c.Query("name")
+	if name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name query param is required"})
+		return
+	}
+
+	profiles, err := h.profileService.SearchByName(c.Request.Context(), name, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to search users"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"profiles": profiles,
+		"total":    len(profiles),
+	})
+}

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/google/uuid"
@@ -61,4 +62,18 @@ func (r *profileRepo) UpdateAvatar(ctx context.Context, userID uuid.UUID, avatar
 		return fmt.Errorf("profileRepo.UpdateAvatar: %w", err)
 	}
 	return nil
+}
+
+func (r *profileRepo) SearchByName(ctx context.Context, name string, userID uuid.UUID) ([]domain.Profile, error) {
+	var profiles []domain.Profile
+	err := r.db.WithContext(ctx).
+		Where("(LOWER(first_name) LIKE ? OR LOWER(last_name) LIKE ?) AND user_id != ?",
+			"%"+strings.ToLower(name)+"%",
+			"%"+strings.ToLower(name)+"%",
+			userID).
+		Find(&profiles).Error
+	if err != nil {
+		return nil, fmt.Errorf("profileRepo.SearchByName: %w", err)
+	}
+	return profiles, nil
 }
