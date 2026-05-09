@@ -17,12 +17,20 @@ type MatchCandidate struct {
 }
 
 type MatchingService interface {
-	GetSuggestions(ctx context.Context, userID uuid.UUID) ([]MatchCandidate, error)
+	GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, error)
+
 }
 
 type matchingService struct {
 	profileRepo repository.ProfileRepository
 	skipRepo    repository.SkipRepository
+}
+
+type SuggestionFilters struct {
+	Gender string
+	Sport  string
+	MinAge int
+	MaxAge int
 }
 
 func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repository.SkipRepository) MatchingService {
@@ -32,7 +40,7 @@ func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repos
 	}
 }
 
-func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) ([]MatchCandidate, error) {
+func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, error) {
 	currentProfile, err := s.profileRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, ErrProfileNotFound
@@ -43,13 +51,11 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) 
 		return nil, err
 	}
 
-	// Получаем всех скипнутых
 	skippedIDs, err := s.skipRepo.FindAllBySender(ctx, userID)
 	if err != nil {
 		skippedIDs = []uuid.UUID{}
 	}
 
-	// Создаём map для быстрого поиска
 	skippedMap := make(map[uuid.UUID]bool)
 	for _, id := range skippedIDs {
 		skippedMap[id] = true
@@ -66,6 +72,34 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID) 
 		// Фильтр скипнутых
 		if skippedMap[candidate.UserID] {
 			continue
+		}
+
+		// Фильтр по полу
+		if filters.Gender != "" && !strings.EqualFold(string(candidate.Gender), filters.Gender) {
+    		continue
+		}
+
+		// Фильтр по возрасту
+		if filters.MinAge > 0 && candidate.Age < filters.MinAge {
+			continue
+		}
+		if filters.MaxAge > 0 && candidate.Age > filters.MaxAge {
+			continue
+		}
+
+		// Фильтр по виду спорта
+		if filters.Sport != "" {
+			sports := strings.Split(strings.ToLower(candidate.Sports), ",")
+			found := false
+			for _, s := range sports {
+				if strings.TrimSpace(s) == strings.ToLower(filters.Sport) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				continue
+			}
 		}
 
 		score := calculateScore(currentProfile, &candidate)
