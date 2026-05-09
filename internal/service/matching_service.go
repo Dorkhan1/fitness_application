@@ -17,7 +17,7 @@ type MatchCandidate struct {
 }
 
 type MatchingService interface {
-	GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, error)
+	GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, int, error)
 
 }
 
@@ -31,6 +31,8 @@ type SuggestionFilters struct {
 	Sport  string
 	MinAge int
 	MaxAge int
+	Page   int
+	Limit  int
 }
 
 func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repository.SkipRepository) MatchingService {
@@ -40,15 +42,15 @@ func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repos
 	}
 }
 
-func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, error) {
+func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, int, error) {
 	currentProfile, err := s.profileRepo.FindByUserID(ctx, userID)
 	if err != nil {
-		return nil, ErrProfileNotFound
+		return nil, 0, ErrProfileNotFound
 	}
 
 	candidates, err := s.profileRepo.FindCandidates(ctx, userID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	skippedIDs, err := s.skipRepo.FindAllBySender(ctx, userID)
@@ -113,7 +115,19 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, 
 		return results[i].Score > results[j].Score
 	})
 
-	return results, nil
+	// Применяем пагинацию
+	page := filters.Page
+	limit := filters.Limit
+	if limit <= 0 {
+    	limit = 20
+	}
+	if page <= 0 {
+    	page = 1
+	}
+
+	paginated, total := paginate(results, page, limit)
+
+	return paginated, total, nil
 }
 
 func calculateScore(current, candidate *domain.Profile) float64 {
@@ -203,4 +217,26 @@ func calcAvailabilityScore(a, b string) float64 {
 	}
 
 	return float64(common) / float64(len(daysA)) * 100
+}
+
+func paginate(results []MatchCandidate, page, limit int) ([]MatchCandidate, int) {
+	total := len(results)
+	if limit <= 0 {
+		limit = 20
+	}
+	if page <= 0 {
+		page = 1
+	}
+
+	start := (page - 1) * limit
+	if start >= total {
+		return []MatchCandidate{}, total
+	}
+
+	end := start + limit
+	if end > total {
+		end = total
+	}
+
+	return results[start:end], total
 }
