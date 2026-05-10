@@ -36,10 +36,12 @@ func (r *activityRepo) FindByID(ctx context.Context, id uuid.UUID) (*domain.Acti
 	return &activity, nil
 }
 
-func (r *activityRepo) FindAll(ctx context.Context, filters ActivityFilters) ([]domain.Activity, error) {
+func (r *activityRepo) FindAll(ctx context.Context, filters ActivityFilters) ([]domain.Activity, int, error) {
 	var activities []domain.Activity
+	var total int64
+
 	query := r.db.WithContext(ctx).
-		Preload("Creator").
+		Model(&domain.Activity{}).
 		Where("status = ?", domain.ActivityStatusOpen)
 
 	if filters.Sport != "" {
@@ -49,10 +51,26 @@ func (r *activityRepo) FindAll(ctx context.Context, filters ActivityFilters) ([]
 		query = query.Where("city = ?", filters.City)
 	}
 
-	if err := query.Find(&activities).Error; err != nil {
-		return nil, fmt.Errorf("activityRepo.FindAll: %w", err)
+	// Считаем total
+	query.Count(&total)
+
+	// Применяем пагинацию
+	if filters.Limit <= 0 {
+		filters.Limit = 10
 	}
-	return activities, nil
+	if filters.Page <= 0 {
+		filters.Page = 1
+	}
+	offset := (filters.Page - 1) * filters.Limit
+
+	if err := query.Preload("Creator").
+		Offset(offset).
+		Limit(filters.Limit).
+		Find(&activities).Error; err != nil {
+		return nil, 0, fmt.Errorf("activityRepo.FindAll: %w", err)
+	}
+
+	return activities, int(total), nil
 }
 
 func (r *activityRepo) FindByCreatorID(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error) {

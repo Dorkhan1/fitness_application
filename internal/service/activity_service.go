@@ -29,7 +29,7 @@ type CreateActivityInput struct {
 type ActivityService interface {
 	Create(ctx context.Context, creatorID uuid.UUID, input CreateActivityInput) (*domain.Activity, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.Activity, error)
-	GetAll(ctx context.Context, sport, city string) ([]domain.Activity, error)
+	GetAll(ctx context.Context, sport, city string, page, limit int) ([]domain.Activity, int, error)
 	GetMyActivities(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
 	Join(ctx context.Context, activityID, userID uuid.UUID) error
 	GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
@@ -81,10 +81,12 @@ func (s *activityService) GetByID(ctx context.Context, id uuid.UUID) (*domain.Ac
 	return activity, nil
 }
 
-func (s *activityService) GetAll(ctx context.Context, sport, city string) ([]domain.Activity, error) {
+func (s *activityService) GetAll(ctx context.Context, sport, city string, page, limit int) ([]domain.Activity, int, error) {
 	return s.activityRepo.FindAll(ctx, repository.ActivityFilters{
 		Sport: sport,
 		City:  city,
+		Page: page,
+		Limit: limit,
 	})
 }
 

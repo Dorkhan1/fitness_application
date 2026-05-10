@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
@@ -62,16 +63,30 @@ func (h *ActivityHandler) Create(c *gin.Context) {
 func (h *ActivityHandler) GetAll(c *gin.Context) {
 	sport := c.Query("sport")
 	city := c.Query("city")
+	page := 1
+	limit := 10
 
-	activities, err := h.activityService.GetAll(c.Request.Context(), sport, city)
+	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
+		page = p
+	}
+	if l, err := strconv.Atoi(c.Query("limit")); err == nil && l > 0 {
+		limit = l
+	}
+
+	activities, total, err := h.activityService.GetAll(c.Request.Context(), sport, city, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get activities"})
 		return
 	}
 
+	totalPages := (total + limit - 1) / limit
+
 	c.JSON(http.StatusOK, gin.H{
-		"activities": activities,
-		"total":      len(activities),
+		"activities":  activities,
+		"total":       total,
+		"page":        page,
+		"limit":       limit,
+		"total_pages": totalPages,
 	})
 }
 

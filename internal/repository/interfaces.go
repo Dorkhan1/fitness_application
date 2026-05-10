@@ -27,12 +27,14 @@ type ProfileRepository interface {
 type ActivityFilters struct {
 	Sport string
 	City  string
+	Page  int
+	Limit int
 }
 
 type ActivityRepository interface {
 	Create(ctx context.Context, activity *domain.Activity) error
 	FindByID(ctx context.Context, id uuid.UUID) (*domain.Activity, error)
-	FindAll(ctx context.Context, filters ActivityFilters) ([]domain.Activity, error)
+	FindAll(ctx context.Context, filters ActivityFilters) ([]domain.Activity, int, error)
 	FindByCreatorID(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
 	Update(ctx context.Context, activity *domain.Activity) error
 	AddParticipant(ctx context.Context, activityID, userID uuid.UUID) error
@@ -62,8 +64,8 @@ type MatchRepository interface {
 }
 
 type MessageRepository interface {
-    Create(ctx context.Context, message *domain.Message) error
-    FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, limit int) ([]domain.Message, error)
+	Create(ctx context.Context, message *domain.Message) error
+	FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, limit int) ([]domain.Message, error)
 }
 
 type SkipRepository interface {
