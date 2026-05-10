@@ -44,7 +44,7 @@ type ActivityRepository interface {
 
 type NotificationRepository interface {
 	Create(ctx context.Context, notification *domain.Notification) error
-	FindByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Notification, error)
+	FindByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Notification, int, error)
 	MarkAsRead(ctx context.Context, id uuid.UUID) error
 	MarkAllAsRead(ctx context.Context, userID uuid.UUID) error
 }

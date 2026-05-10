@@ -10,7 +10,7 @@ import (
 
 type NotificationService interface {
 	Create(ctx context.Context, userID uuid.UUID, notifType domain.NotificationType, title, body string) error
-	GetByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Notification, error)
+	GetByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Notification, int, error)
 	MarkAsRead(ctx context.Context, id uuid.UUID) error
 	MarkAllAsRead(ctx context.Context, userID uuid.UUID) error
 }
@@ -33,8 +33,8 @@ func (s *notificationService) Create(ctx context.Context, userID uuid.UUID, noti
 	return s.notificationRepo.Create(ctx, notification)
 }
 
-func (s *notificationService) GetByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Notification, error) {
-	return s.notificationRepo.FindByUserID(ctx, userID)
+func (s *notificationService) GetByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Notification, int, error) {
+	return s.notificationRepo.FindByUserID(ctx, userID, page, limit)
 }
 
 func (s *notificationService) MarkAsRead(ctx context.Context, id uuid.UUID) error {

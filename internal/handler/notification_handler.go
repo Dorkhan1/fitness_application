@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
 	"github.com/Dorkhan1/fitness-app/internal/service"
@@ -24,15 +25,30 @@ func (h *NotificationHandler) GetMyNotifications(c *gin.Context) {
 		return
 	}
 
-	notifications, err := h.notificationService.GetByUserID(c.Request.Context(), userID)
+	page := 1
+	limit := 20
+
+	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
+		page = p
+	}
+	if l, err := strconv.Atoi(c.Query("limit")); err == nil && l > 0 {
+		limit = l
+	}
+
+	notifications, total, err := h.notificationService.GetByUserID(c.Request.Context(), userID, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get notifications"})
 		return
 	}
 
+	totalPages := (total + limit - 1) / limit
+
 	c.JSON(http.StatusOK, gin.H{
 		"notifications": notifications,
-		"total":         len(notifications),
+		"total":         total,
+		"page":          page,
+		"limit":         limit,
+		"total_pages":   totalPages,
 	})
 }
 

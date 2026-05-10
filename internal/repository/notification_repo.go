@@ -24,16 +24,34 @@ func (r *notificationRepo) Create(ctx context.Context, notification *domain.Noti
 	return nil
 }
 
-func (r *notificationRepo) FindByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Notification, error) {
+func (r *notificationRepo) FindByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Notification, int, error) {
 	var notifications []domain.Notification
-	err := r.db.WithContext(ctx).
-		Where("user_id = ?", userID).
+	var total int64
+
+	query := r.db.WithContext(ctx).
+		Model(&domain.Notification{}).
+		Where("user_id = ?", userID)
+
+	query.Count(&total)
+
+	if limit <= 0 {
+		limit = 20
+	}
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	err := query.
 		Order("created_at DESC").
+		Offset(offset).
+		Limit(limit).
 		Find(&notifications).Error
 	if err != nil {
-		return nil, fmt.Errorf("notificationRepo.FindByUserID: %w", err)
+		return nil, 0, fmt.Errorf("notificationRepo.FindByUserID: %w", err)
 	}
-	return notifications, nil
+
+	return notifications, int(total), nil
 }
 
 func (r *notificationRepo) MarkAsRead(ctx context.Context, id uuid.UUID) error {
