@@ -68,6 +68,11 @@ func (h *ProfileHandler) CreateProfile(c *gin.Context) {
 		return
 	}
 
+	if err := validateProfileRequest(req); err != nil {
+    c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+    return
+}
+
 	profile, err := h.profileService.CreateProfile(c.Request.Context(), userID, service.CreateProfileInput{
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
@@ -127,6 +132,11 @@ func (h *ProfileHandler) UpdateProfile(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+
+	if err := validateUpdateProfileRequest(req); err != nil {
+    c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+    return
+}
 
 	profile, err := h.profileService.UpdateProfile(c.Request.Context(), userID, service.UpdateProfileInput{
 		FirstName:    req.FirstName,
@@ -233,4 +243,67 @@ func (h *ProfileHandler) SearchUsers(c *gin.Context) {
 		"profiles": profiles,
 		"total":    len(profiles),
 	})
+}
+
+func validateProfileRequest(req createProfileRequest) error {
+	validFitnessLevels := map[string]bool{
+		"beginner":     true,
+		"intermediate": true,
+		"advanced":     true,
+	}
+	validGenders := map[string]bool{
+		"male":   true,
+		"female": true,
+		"other":  true,
+	}
+
+	if !validFitnessLevels[string(req.FitnessLevel)] {
+		return errors.New("invalid fitness_level, must be: beginner, intermediate, advanced")
+	}
+	if !validGenders[string(req.Gender)] {
+		return errors.New("invalid gender, must be: male, female, other")
+	}
+	if req.Age < 10 || req.Age > 100 {
+		return errors.New("age must be between 10 and 100")
+	}
+	if req.Weight < 0 || req.Weight > 300 {
+		return errors.New("weight must be between 0 and 300")
+	}
+	if req.Height < 0 || req.Height > 250 {
+		return errors.New("height must be between 0 and 250")
+	}
+
+	return nil
+}
+
+func validateUpdateProfileRequest(req updateProfileRequest) error {
+	validFitnessLevels := map[string]bool{
+		"beginner":     true,
+		"intermediate": true,
+		"advanced":     true,
+	}
+	validGenders := map[string]bool{
+		"male":   true,
+		"female": true,
+		"other":  true,
+	}
+
+	// Проверяем только если поле передано
+	if req.FitnessLevel != nil && !validFitnessLevels[string(*req.FitnessLevel)] {
+		return errors.New("invalid fitness_level, must be: beginner, intermediate, advanced")
+	}
+	if req.Gender != nil && !validGenders[string(*req.Gender)] {
+		return errors.New("invalid gender, must be: male, female, other")
+	}
+	if req.Age != nil && (*req.Age < 10 || *req.Age > 100) {
+		return errors.New("age must be between 10 and 100")
+	}
+	if req.Weight != nil && (*req.Weight < 0 || *req.Weight > 300) {
+		return errors.New("weight must be between 0 and 300")
+	}
+	if req.Height != nil && (*req.Height < 0 || *req.Height > 250) {
+		return errors.New("height must be between 0 and 250")
+	}
+
+	return nil
 }
