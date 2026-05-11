@@ -13,12 +13,17 @@ type CloudinaryConfig struct {
 	APISecret string
 }
 
+type RedisConfig struct {
+	Addr string
+}
+
 type Config struct {
-	App      AppConfig
-	Database DatabaseConfig
-	JWT      JWTConfig
-	OpenAI   OpenAIConfig
+	App        AppConfig
+	Database   DatabaseConfig
+	JWT        JWTConfig
+	OpenAI     OpenAIConfig
 	Cloudinary CloudinaryConfig
+	Redis      RedisConfig
 }
 
 type AppConfig struct {
@@ -76,8 +81,11 @@ func Load() (*Config, error) {
 		},
 		Cloudinary: CloudinaryConfig{
 			CloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
-			APIKey: os.Getenv("CLOUDINARY_API_KEY"),
+			APIKey:    os.Getenv("CLOUDINARY_API_KEY"),
 			APISecret: os.Getenv("CLOUDINARY_API_SECRET"),
+		},
+		Redis: RedisConfig{
+			Addr: os.Getenv("REDIS_ADDR"),
 		},
 	}, nil
 }

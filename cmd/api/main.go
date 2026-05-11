@@ -3,12 +3,14 @@ package main
 import (
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/config"
 	"github.com/Dorkhan1/fitness-app/internal/handler"
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
 	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/Dorkhan1/fitness-app/internal/service"
+	"github.com/Dorkhan1/fitness-app/pkg/cache"
 	"github.com/Dorkhan1/fitness-app/pkg/database"
 	"github.com/gin-gonic/gin"
 )
@@ -27,6 +29,15 @@ func main() {
 	if err := database.AutoMigrate(db); err != nil {
 		log.Fatalf("migration failed: %v", err)
 	}
+
+	// Redis
+	redisClient, err := cache.NewRedisClient(cfg.Redis.Addr)
+	if err != nil {
+    	log.Fatal("failed to connect to redis:", err)
+	}
+
+	// Rate limiters
+	aiRateLimiter := middleware.NewRateLimiter(redisClient, 10, 5*time.Minute)
 
 	// Repositories
 	userRepo := repository.NewUserRepository(db)
@@ -108,10 +119,6 @@ func main() {
 			protected.GET("/activities/joined", activityHandler.GetJoinedActivities)
 			protected.DELETE("/activities/:id/leave", activityHandler.LeaveActivity)
 
-			protected.GET("/ai/workout-plan", aiHandler.GenerateWorkoutPlan)
-			protected.GET("/ai/nutrition-plan", aiHandler.GenerateNutritionPlan)
-			protected.POST("/ai/chat", aiHandler.Chat)
-
 			protected.GET("/notifications", notificationHandler.GetMyNotifications)
 			protected.PUT("/notifications/:id/read", notificationHandler.MarkAsRead)
 			protected.PUT("/notifications/read-all", notificationHandler.MarkAllAsRead)
@@ -123,6 +130,15 @@ func main() {
 
 			protected.GET("/chat/history/:user_id", chatHandler.GetChatHistory)
 			protected.GET("/users/:user_id/online", chatHandler.GetOnlineStatus)
+
+			// AI routes с rate limiting
+    		ai := protected.Group("/ai")
+    		ai.Use(aiRateLimiter.Middleware("ai"))
+    		{
+        		ai.GET("/workout-plan", aiHandler.GenerateWorkoutPlan)
+        		ai.GET("/nutrition-plan", aiHandler.GenerateNutritionPlan)
+        		ai.POST("/chat", aiHandler.Chat)
+    		}
 		}
 	}
 
