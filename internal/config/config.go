@@ -2,15 +2,16 @@ package config
 
 import (
 	"os"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
 )
 
 type CloudinaryConfig struct {
-	CloudName string
-	APIKey    string
-	APISecret string
+	CloudName    string
+	APIKey       string
+	APISecret    string
 	UploadFolder string
 }
 
@@ -28,9 +29,10 @@ type Config struct {
 }
 
 type AppConfig struct {
-	Port    string
-	Env     string
-	GinMode string
+	Port           string
+	Env            string
+	GinMode        string
+	AllowedOrigins []string
 }
 
 type DatabaseConfig struct {
@@ -62,9 +64,13 @@ func Load() (*Config, error) {
 
 	return &Config{
 		App: AppConfig{
-			Port: getEnv("APP_PORT", "8080"),
-			Env:  getEnv("APP_ENV", "development"),
+			Port:    getEnv("APP_PORT", "8080"),
+			Env:     getEnv("APP_ENV", "development"),
 			GinMode: getEnv("GIN_MODE", "debug"),
+			AllowedOrigins: strings.Split(
+				getEnv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000"),
+				",",
+			),
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
@@ -83,9 +89,9 @@ func Load() (*Config, error) {
 			Model:  getEnv("OPENAI_MODEL", "gpt-4o-mini"),
 		},
 		Cloudinary: CloudinaryConfig{
-			CloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
-			APIKey:    os.Getenv("CLOUDINARY_API_KEY"),
-			APISecret: os.Getenv("CLOUDINARY_API_SECRET"),
+			CloudName:    os.Getenv("CLOUDINARY_CLOUD_NAME"),
+			APIKey:       os.Getenv("CLOUDINARY_API_KEY"),
+			APISecret:    os.Getenv("CLOUDINARY_API_SECRET"),
 			UploadFolder: getEnv("CLOUDINARY_UPLOAD_FOLDER", "fitness-app/avatars"),
 		},
 		Redis: RedisConfig{
