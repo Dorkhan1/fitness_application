@@ -21,6 +21,8 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
+	gin.SetMode(cfg.App.GinMode)
+
 	db, err := database.NewPostgresDB(&cfg.Database)
 	if err != nil {
 		log.Fatalf("failed to connect to database: %v", err)

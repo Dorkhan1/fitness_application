@@ -27,8 +27,9 @@ type Config struct {
 }
 
 type AppConfig struct {
-	Port string
-	Env  string
+	Port    string
+	Env     string
+	GinMode string
 }
 
 type DatabaseConfig struct {
@@ -62,6 +63,7 @@ func Load() (*Config, error) {
 		App: AppConfig{
 			Port: getEnv("APP_PORT", "8080"),
 			Env:  getEnv("APP_ENV", "development"),
+			GinMode: getEnv("GIN_MODE", "debug"),
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
