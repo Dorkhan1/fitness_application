@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"log"
+	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 )
 
 var ErrProfileNotFound = errors.New("profile not found")
@@ -55,10 +59,14 @@ type UpdateProfileInput struct {
 
 type profileService struct {
 	profileRepo repository.ProfileRepository
+	redisClient *redis.Client
 }
 
-func NewProfileService(profileRepo repository.ProfileRepository) ProfileService {
-	return &profileService{profileRepo: profileRepo}
+func NewProfileService(profileRepo repository.ProfileRepository, redisClient *redis.Client) ProfileService {
+	return &profileService{
+		profileRepo: profileRepo,
+		redisClient: redisClient,
+	}
 }
 
 func (s *profileService) CreateProfile(ctx context.Context, userID uuid.UUID, input CreateProfileInput) (*domain.Profile, error) {
@@ -149,14 +157,35 @@ func (s *profileService) UpdateProfile(ctx context.Context, userID uuid.UUID, in
 		return nil, err
 	}
 
+	s.redisClient.Del(ctx, "profile:"+userID.String())
+
 	return profile, nil
 }
 
 func (s *profileService) GetProfileByUserID(ctx context.Context, userID uuid.UUID) (*domain.Profile, error) {
+	key := "profile:" + userID.String()
+
+	// Проверяем Redis
+	cached, err := s.redisClient.Get(ctx, key).Result()
+	if err == nil {
+		var profile domain.Profile
+		if err := json.Unmarshal([]byte(cached), &profile); err == nil {
+			log.Printf("✅ Cache HIT for profile: %s", userID)
+			return &profile, nil
+		}
+	}
+
+	// Если нет в кэше — идём в БД
+	log.Printf("❌ Cache MISS for profile: %s", userID)
 	profile, err := s.profileRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, ErrProfileNotFound
 	}
+
+	// Сохраняем в Redis на 5 минут
+	data, _ := json.Marshal(profile)
+	s.redisClient.Set(ctx, key, data, 5*time.Minute)
+
 	return profile, nil
 }
 

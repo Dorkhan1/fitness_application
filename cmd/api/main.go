@@ -51,7 +51,7 @@ func main() {
 
 	// Services
 	authService := service.NewAuthService(userRepo, &cfg.JWT)
-	profileService := service.NewProfileService(profileRepo)
+	profileService := service.NewProfileService(profileRepo, redisClient)
 	matchingService := service.NewMatchingService(profileRepo, skipRepo)
 	notificationService := service.NewNotificationService(notificationRepo)
 	activityService := service.NewActivityService(activityRepo, notificationService)
