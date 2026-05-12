@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/config"
 	"github.com/Dorkhan1/fitness-app/internal/domain"
@@ -20,6 +21,17 @@ func NewPostgresDB(cfg *config.DatabaseConfig) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
+
+	// Connection pool настройки
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get sql.DB: %w", err)
+	}
+
+	sqlDB.SetMaxOpenConns(25)                 // максимум открытых соединений
+	sqlDB.SetMaxIdleConns(10)                 // максимум простаивающих соединений
+	sqlDB.SetConnMaxLifetime(5 * time.Minute) // время жизни соединения
+	sqlDB.SetConnMaxIdleTime(2 * time.Minute) // время простоя соединения
 
 	log.Println("Database connected successfully")
 	return db, nil
