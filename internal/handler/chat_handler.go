@@ -4,12 +4,12 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
-	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/Dorkhan1/fitness-app/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -30,21 +30,21 @@ type Client struct {
 }
 
 type ChatHandler struct {
-	clients   map[uuid.UUID]*Client
-	mu        sync.RWMutex
-	jwtSecret string
+	clients             map[uuid.UUID]*Client
+	mu                  sync.RWMutex
+	jwtSecret           string
 	notificationService service.NotificationService
-	messageRepo         repository.MessageRepository
-	redisClient *redis.Client
+	chatService         service.ChatService
+	redisClient         *redis.Client
 }
 
-func NewChatHandler(jwtSecret string, notificationService service.NotificationService, messageRepo repository.MessageRepository, redisClient *redis.Client) *ChatHandler {
+func NewChatHandler(jwtSecret string, notificationService service.NotificationService, chatService service.ChatService, redisClient *redis.Client) *ChatHandler {
 	return &ChatHandler{
 		clients:             make(map[uuid.UUID]*Client),
 		jwtSecret:           jwtSecret,
 		notificationService: notificationService,
-		messageRepo:         messageRepo,
-		redisClient: redisClient,
+		chatService:         chatService,
+		redisClient:         redisClient,
 	}
 }
 
@@ -116,14 +116,8 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 			continue
 		}
 		// Сохраняем сообщение в БД
-		message := &domain.Message{
-		SenderID:   userID,
-		ReceiverID: receiverID,
-		Content:    msg.Content,
-		IsRead:     false,
-		}
-		if err := h.messageRepo.Create(context.Background(), message); err != nil {
-			log.Printf("failed to save message: %v", err)
+		if _, err := h.chatService.SaveMessage(c.Request.Context(), userID, receiverID, msg.Content); err != nil {
+    	log.Printf("failed to save message: %v", err)
 		}
 
 		h.mu.RLock()
@@ -139,14 +133,14 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 		if online {
 			receiver.Conn.WriteJSON(response)
 		} else {
-	h.notificationService.Create(
-		context.Background(),
-		receiverID,
-		domain.NotificationTypeMessage,
-		"New message",
-		msg.Content,
-	)
-}
+			h.notificationService.Create(
+				context.Background(),
+				receiverID,
+				domain.NotificationTypeMessage,
+				"New message",
+				msg.Content,
+			)
+		}
 
 		conn.WriteJSON(gin.H{
 			"status":  "sent",
@@ -170,15 +164,29 @@ func (h *ChatHandler) GetChatHistory(c *gin.Context) {
 		return
 	}
 
-	messages, err := h.messageRepo.FindByUsers(c.Request.Context(), userID, receiverID, 100)
+	page := 1
+	limit := 20
+	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
+		page = p
+	}
+	if l, err := strconv.Atoi(c.Query("limit")); err == nil && l > 0 {
+		limit = l
+	}
+
+	messages, total, err := h.chatService.GetHistory(c.Request.Context(), userID, receiverID, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get chat history"})
 		return
 	}
 
+	totalPages := (total + limit - 1) / limit
+
 	c.JSON(http.StatusOK, gin.H{
-		"messages": messages,
-		"total":    len(messages),
+		"messages":    messages,
+		"total":       total,
+		"page":        page,
+		"limit":       limit,
+		"total_pages": totalPages,
 	})
 }
 

@@ -113,15 +113,29 @@ func (h *ActivityHandler) GetMyActivities(c *gin.Context) {
 		return
 	}
 
-	activities, err := h.activityService.GetMyActivities(c.Request.Context(), userID)
+	page := 1
+	limit := 10
+	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
+		page = p
+	}
+	if l, err := strconv.Atoi(c.Query("limit")); err == nil && l > 0 {
+		limit = l
+	}
+
+	activities, total, err := h.activityService.GetMyActivities(c.Request.Context(), userID, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get activities"})
 		return
 	}
 
+	totalPages := (total + limit - 1) / limit
+
 	c.JSON(http.StatusOK, gin.H{
-		"activities": activities,
-		"total":      len(activities),
+		"activities":  activities,
+		"total":       total,
+		"page":        page,
+		"limit":       limit,
+		"total_pages": totalPages,
 	})
 }
 
@@ -161,18 +175,31 @@ func (h *ActivityHandler) GetJoinedActivities(c *gin.Context) {
 		return
 	}
 
-	activities, err := h.activityService.GetJoinedActivities(c.Request.Context(), userID)
+	page := 1
+	limit := 10
+	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
+		page = p
+	}
+	if l, err := strconv.Atoi(c.Query("limit")); err == nil && l > 0 {
+		limit = l
+	}
+
+	activities, total, err := h.activityService.GetJoinedActivities(c.Request.Context(), userID, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get joined activities"})
 		return
 	}
 
+	totalPages := (total + limit - 1) / limit
+
 	c.JSON(http.StatusOK, gin.H{
-		"activities": activities,
-		"total":      len(activities),
+		"activities":  activities,
+		"total":       total,
+		"page":        page,
+		"limit":       limit,
+		"total_pages": totalPages,
 	})
 }
-
 func (h *ActivityHandler) LeaveActivity(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

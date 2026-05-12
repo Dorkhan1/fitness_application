@@ -35,10 +35,10 @@ type ActivityRepository interface {
 	Create(ctx context.Context, activity *domain.Activity) error
 	FindByID(ctx context.Context, id uuid.UUID) (*domain.Activity, error)
 	FindAll(ctx context.Context, filters ActivityFilters) ([]domain.Activity, int, error)
-	FindByCreatorID(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
+	FindByCreatorID(ctx context.Context, creatorID uuid.UUID, page, limit int) ([]domain.Activity, int, error)
 	Update(ctx context.Context, activity *domain.Activity) error
 	AddParticipant(ctx context.Context, activityID, userID uuid.UUID) error
-	FindJoinedByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
+	FindJoinedByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Activity, int, error)
 	Leave(ctx context.Context, activityID, userID uuid.UUID) error
 }
 
@@ -65,7 +65,7 @@ type MatchRepository interface {
 
 type MessageRepository interface {
 	Create(ctx context.Context, message *domain.Message) error
-	FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, limit int) ([]domain.Message, error)
+	FindByUsers(ctx context.Context, userID1, userID2 uuid.UUID, page, limit int) ([]domain.Message, int, error)
 }
 
 type SkipRepository interface {

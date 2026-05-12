@@ -30,9 +30,9 @@ type ActivityService interface {
 	Create(ctx context.Context, creatorID uuid.UUID, input CreateActivityInput) (*domain.Activity, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.Activity, error)
 	GetAll(ctx context.Context, sport, city string, page, limit int) ([]domain.Activity, int, error)
-	GetMyActivities(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error)
+	GetMyActivities(ctx context.Context, creatorID uuid.UUID, page, limit int) ([]domain.Activity, int, error)
 	Join(ctx context.Context, activityID, userID uuid.UUID) error
-	GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error)
+	GetJoinedActivities(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Activity, int, error)
 	LeaveActivity(ctx context.Context, activityID, userID uuid.UUID) error
 }
 
@@ -90,8 +90,8 @@ func (s *activityService) GetAll(ctx context.Context, sport, city string, page, 
 	})
 }
 
-func (s *activityService) GetMyActivities(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error) {
-	return s.activityRepo.FindByCreatorID(ctx, creatorID)
+func (s *activityService) GetMyActivities(ctx context.Context, creatorID uuid.UUID, page, limit int) ([]domain.Activity, int, error) {
+	return s.activityRepo.FindByCreatorID(ctx, creatorID, page, limit)
 }
 
 func (s *activityService) Join(ctx context.Context, activityID, userID uuid.UUID) error {
@@ -125,8 +125,8 @@ func (s *activityService) Join(ctx context.Context, activityID, userID uuid.UUID
 	return nil
 }
 
-func (s *activityService) GetJoinedActivities(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error) {
-	return s.activityRepo.FindJoinedByUserID(ctx, userID)
+func (s *activityService) GetJoinedActivities(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Activity, int, error) {
+	return s.activityRepo.FindJoinedByUserID(ctx, userID, page, limit)
 }
 
 func (s *activityService) LeaveActivity(ctx context.Context, activityID, userID uuid.UUID) error {

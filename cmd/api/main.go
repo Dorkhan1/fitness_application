@@ -60,6 +60,7 @@ func main() {
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
 	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
 	cloudinaryService, err := service.NewCloudinaryService(cfg.Cloudinary.CloudName, cfg.Cloudinary.APIKey, cfg.Cloudinary.APISecret)
+	chatService := service.NewChatService(messageRepo)
 	
 	if err != nil {
 		log.Fatal("failed to init cloudinary:", err)
@@ -71,7 +72,7 @@ func main() {
 	profileHandler := handler.NewProfileHandler(profileService, cloudinaryService)
 	matchingHandler := handler.NewMatchingHandler(matchingService)
 	activityHandler := handler.NewActivityHandler(activityService)
-	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo, redisClient)
+	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, chatService, redisClient)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 	matchHandler := handler.NewMatchHandler(matchService, skipRepo)

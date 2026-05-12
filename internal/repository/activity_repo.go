@@ -73,15 +73,34 @@ func (r *activityRepo) FindAll(ctx context.Context, filters ActivityFilters) ([]
 	return activities, int(total), nil
 }
 
-func (r *activityRepo) FindByCreatorID(ctx context.Context, creatorID uuid.UUID) ([]domain.Activity, error) {
+func (r *activityRepo) FindByCreatorID(ctx context.Context, creatorID uuid.UUID, page, limit int) ([]domain.Activity, int, error) {
 	var activities []domain.Activity
-	err := r.db.WithContext(ctx).
-		Where("creator_id = ?", creatorID).
+	var total int64
+
+	query := r.db.WithContext(ctx).
+		Model(&domain.Activity{}).
+		Where("creator_id = ?", creatorID)
+
+	query.Count(&total)
+
+	if limit <= 0 {
+		limit = 10
+	}
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	err := query.
+		Preload("Creator").
+		Offset(offset).
+		Limit(limit).
 		Find(&activities).Error
 	if err != nil {
-		return nil, fmt.Errorf("activityRepo.FindByCreatorID: %w", err)
+		return nil, 0, fmt.Errorf("activityRepo.FindByCreatorID: %w", err)
 	}
-	return activities, nil
+
+	return activities, int(total), nil
 }
 
 func (r *activityRepo) Update(ctx context.Context, activity *domain.Activity) error {
@@ -106,18 +125,36 @@ func (r *activityRepo) AddParticipant(ctx context.Context, activityID, userID uu
 	return nil
 }
 
-func (r *activityRepo) FindJoinedByUserID(ctx context.Context, userID uuid.UUID) ([]domain.Activity, error) {
+func (r *activityRepo) FindJoinedByUserID(ctx context.Context, userID uuid.UUID, page, limit int) ([]domain.Activity, int, error) {
 	var activities []domain.Activity
-	err := r.db.WithContext(ctx).
+	var total int64
+
+	query := r.db.WithContext(ctx).
+		Model(&domain.Activity{}).
+		Joins("JOIN activity_participants ON activity_participants.activity_id = activities.id").
+		Where("activity_participants.user_id = ? AND activities.creator_id != ?", userID, userID)
+
+	query.Count(&total)
+
+	if limit <= 0 {
+		limit = 10
+	}
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	err := query.
 		Preload("Creator").
 		Preload("Participants").
-		Joins("JOIN activity_participants ON activity_participants.activity_id = activities.id").
-		Where("activity_participants.user_id = ? AND activities.creator_id != ?", userID, userID).
+		Offset(offset).
+		Limit(limit).
 		Find(&activities).Error
 	if err != nil {
-		return nil, fmt.Errorf("activityRepo.FindJoinedByUserID: %w", err)
+		return nil, 0, fmt.Errorf("activityRepo.FindJoinedByUserID: %w", err)
 	}
-	return activities, nil
+
+	return activities, int(total), nil
 }
 
 func (r *activityRepo) Leave(ctx context.Context, activityID, userID uuid.UUID) error {
