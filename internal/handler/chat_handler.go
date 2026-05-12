@@ -93,13 +93,11 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 	log.Printf("✅ User %s connected to chat", userID)
 	h.mu.Unlock()
 
-	log.Printf("✅ User %s connected to chat", userID)
 
 	defer func() {
 		h.mu.Lock()
 		delete(h.clients, userID)
 		h.redisClient.Del(context.Background(), "online:"+userID.String())
-		log.Printf("❌ User %s disconnected from chat", userID)
 		h.mu.Unlock()
 		log.Printf("❌ User %s disconnected from chat", userID)
 	}()
@@ -199,7 +197,7 @@ func (h *ChatHandler) GetOnlineStatus(c *gin.Context) {
 
 	// Проверяем Redis
 	key := "online:" + userID.String()
-	result, err := h.redisClient.Get(context.Background(), key).Result()
+	result, err := h.redisClient.Get(c.Request.Context(), key).Result()
 	online := err == nil && result == "1"
 
 	c.JSON(http.StatusOK, gin.H{
