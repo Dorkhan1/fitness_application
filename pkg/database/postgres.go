@@ -40,6 +40,29 @@ func AutoMigrate(db *gorm.DB) error {
 		return fmt.Errorf("migration failed: %w", err)
 	}
 
+	// Индексы для ускорения запросов
+	indexes := []string{
+		"CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id)",
+		"CREATE INDEX IF NOT EXISTS idx_profiles_city ON profiles(city)",
+		"CREATE INDEX IF NOT EXISTS idx_likes_sender_id ON likes(sender_id)",
+		"CREATE INDEX IF NOT EXISTS idx_likes_receiver_id ON likes(receiver_id)",
+		"CREATE INDEX IF NOT EXISTS idx_matches_sender_id ON matches(sender_id)",
+		"CREATE INDEX IF NOT EXISTS idx_matches_receiver_id ON matches(receiver_id)",
+		"CREATE INDEX IF NOT EXISTS idx_messages_sender_id ON messages(sender_id)",
+		"CREATE INDEX IF NOT EXISTS idx_messages_receiver_id ON messages(receiver_id)",
+		"CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id)",
+		"CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read)",
+		"CREATE INDEX IF NOT EXISTS idx_activities_city ON activities(city)",
+		"CREATE INDEX IF NOT EXISTS idx_activities_status ON activities(status)",
+		"CREATE INDEX IF NOT EXISTS idx_skips_sender_id ON skips(sender_id)",
+	}
+
+	for _, idx := range indexes {
+		if err := db.Exec(idx).Error; err != nil {
+			log.Printf("index creation warning: %v", err)
+		}
+	}
+
 	log.Println("Database migrated successfully")
 	return nil
 }
