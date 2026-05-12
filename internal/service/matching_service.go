@@ -2,13 +2,18 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"log"
 	"math"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 )
 
 type MatchCandidate struct {
@@ -24,6 +29,7 @@ type MatchingService interface {
 type matchingService struct {
 	profileRepo repository.ProfileRepository
 	skipRepo    repository.SkipRepository
+	redisClient *redis.Client
 }
 
 type SuggestionFilters struct {
@@ -35,14 +41,34 @@ type SuggestionFilters struct {
 	Limit  int
 }
 
-func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repository.SkipRepository) MatchingService {
+func NewMatchingService(profileRepo repository.ProfileRepository, skipRepo repository.SkipRepository, redisClient *redis.Client) MatchingService {
 	return &matchingService{
 		profileRepo: profileRepo,
 		skipRepo:    skipRepo,
+		redisClient: redisClient,
 	}
 }
 
 func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, filters SuggestionFilters) ([]MatchCandidate, int, error) {
+	
+	// Ключ кэша без пагинации — только фильтры
+	cacheKey := fmt.Sprintf("suggestions:%s:gender:%s:sport:%s:minage:%d:maxage:%d",
+		userID.String(), filters.Gender, filters.Sport, filters.MinAge, filters.MaxAge)
+
+	var results []MatchCandidate
+
+	// Проверяем кэш
+	cached, err := s.redisClient.Get(ctx, cacheKey).Result()
+	if err == nil {
+		if err := json.Unmarshal([]byte(cached), &results); err == nil {
+			log.Printf("✅ Cache HIT for suggestions: %s", userID)
+			paginated, total := paginate(results, filters.Page, filters.Limit)
+			return paginated, total, nil
+		}
+	}
+
+	log.Printf("❌ Cache MISS for suggestions: %s", userID)
+
 	currentProfile, err := s.profileRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, 0, ErrProfileNotFound
@@ -63,33 +89,22 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, 
 		skippedMap[id] = true
 	}
 
-	var results []MatchCandidate
-
 	for _, candidate := range candidates {
-		// Фильтр по городу
 		if !strings.EqualFold(candidate.City, currentProfile.City) {
 			continue
 		}
-
-		// Фильтр скипнутых
 		if skippedMap[candidate.UserID] {
 			continue
 		}
-
-		// Фильтр по полу
 		if filters.Gender != "" && !strings.EqualFold(string(candidate.Gender), filters.Gender) {
-    		continue
+			continue
 		}
-
-		// Фильтр по возрасту
 		if filters.MinAge > 0 && candidate.Age < filters.MinAge {
 			continue
 		}
 		if filters.MaxAge > 0 && candidate.Age > filters.MaxAge {
 			continue
 		}
-
-		// Фильтр по виду спорта
 		if filters.Sport != "" {
 			sports := strings.Split(strings.ToLower(candidate.Sports), ",")
 			found := false
@@ -103,7 +118,6 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, 
 				continue
 			}
 		}
-
 		score := calculateScore(currentProfile, &candidate)
 		results = append(results, MatchCandidate{
 			Profile: candidate,
@@ -115,18 +129,20 @@ func (s *matchingService) GetSuggestions(ctx context.Context, userID uuid.UUID, 
 		return results[i].Score > results[j].Score
 	})
 
-	// Применяем пагинацию
+	// Сохраняем в Redis на 2 минуты
+	data, _ := json.Marshal(results)
+	s.redisClient.Set(ctx, cacheKey, data, 2*time.Minute)
+
 	page := filters.Page
 	limit := filters.Limit
 	if limit <= 0 {
-    	limit = 20
+		limit = 20
 	}
 	if page <= 0 {
-    	page = 1
+		page = 1
 	}
 
 	paginated, total := paginate(results, page, limit)
-
 	return paginated, total, nil
 }
 
