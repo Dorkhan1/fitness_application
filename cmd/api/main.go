@@ -69,7 +69,7 @@ func main() {
 	profileHandler := handler.NewProfileHandler(profileService, cloudinaryService)
 	matchingHandler := handler.NewMatchingHandler(matchingService)
 	activityHandler := handler.NewActivityHandler(activityService)
-	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo)
+	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, messageRepo, redisClient)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 	matchHandler := handler.NewMatchHandler(matchService, skipRepo)

@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/middleware"
@@ -14,6 +15,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/redis/go-redis/v9"
 )
 
 var upgrader = websocket.Upgrader{
@@ -33,14 +35,16 @@ type ChatHandler struct {
 	jwtSecret string
 	notificationService service.NotificationService
 	messageRepo         repository.MessageRepository
+	redisClient *redis.Client
 }
 
-func NewChatHandler(jwtSecret string, notificationService service.NotificationService, messageRepo repository.MessageRepository) *ChatHandler {
+func NewChatHandler(jwtSecret string, notificationService service.NotificationService, messageRepo repository.MessageRepository, redisClient *redis.Client) *ChatHandler {
 	return &ChatHandler{
 		clients:             make(map[uuid.UUID]*Client),
 		jwtSecret:           jwtSecret,
 		notificationService: notificationService,
 		messageRepo:         messageRepo,
+		redisClient: redisClient,
 	}
 }
 
@@ -85,6 +89,8 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 
 	h.mu.Lock()
 	h.clients[userID] = client
+	h.redisClient.Set(context.Background(), "online:"+userID.String(), "1", 24*time.Hour)
+	log.Printf("✅ User %s connected to chat", userID)
 	h.mu.Unlock()
 
 	log.Printf("✅ User %s connected to chat", userID)
@@ -92,6 +98,8 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 	defer func() {
 		h.mu.Lock()
 		delete(h.clients, userID)
+		h.redisClient.Del(context.Background(), "online:"+userID.String())
+		log.Printf("❌ User %s disconnected from chat", userID)
 		h.mu.Unlock()
 		log.Printf("❌ User %s disconnected from chat", userID)
 	}()
@@ -181,9 +189,10 @@ func (h *ChatHandler) GetOnlineStatus(c *gin.Context) {
 		return
 	}
 
-	h.mu.RLock()
-	_, online := h.clients[userID]
-	h.mu.RUnlock()
+	// Проверяем Redis
+	key := "online:" + userID.String()
+	result, err := h.redisClient.Get(context.Background(), key).Result()
+	online := err == nil && result == "1"
 
 	c.JSON(http.StatusOK, gin.H{
 		"user_id": userID,
