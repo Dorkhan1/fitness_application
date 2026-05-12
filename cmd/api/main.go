@@ -89,8 +89,32 @@ func main() {
 	r.Use(middleware.CORSMiddleware(cfg.App.AllowedOrigins))
 
 	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+    // Проверяем PostgreSQL
+    sqlDB, err := db.DB()
+    dbStatus := "ok"
+    if err != nil || sqlDB.Ping() != nil {
+        dbStatus = "unavailable"
+    }
+
+    // Проверяем Redis
+    redisStatus := "ok"
+    if err := redisClient.Ping(c.Request.Context()).Err(); err != nil {
+        redisStatus = "unavailable"
+    }
+
+    status := "ok"
+    httpStatus := http.StatusOK
+    if dbStatus != "ok" || redisStatus != "ok" {
+        status = "degraded"
+        httpStatus = http.StatusServiceUnavailable
+    }
+
+    c.JSON(httpStatus, gin.H{
+        "status":   status,
+        "database": dbStatus,
+        "redis":    redisStatus,
+    })
+})
 
 	v1 := r.Group("/api/v1")
 	v1.GET("/ws/chat", chatHandler.HandleWebSocket)
