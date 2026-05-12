@@ -18,12 +18,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		return true
-	},
-}
-
 type Client struct {
 	UserID uuid.UUID
 	Conn   *websocket.Conn
@@ -36,6 +30,7 @@ type ChatHandler struct {
 	notificationService service.NotificationService
 	chatService         service.ChatService
 	redisClient         *redis.Client
+	upgrader            websocket.Upgrader
 }
 
 func NewChatHandler(jwtSecret string, notificationService service.NotificationService, chatService service.ChatService, redisClient *redis.Client) *ChatHandler {
@@ -45,6 +40,11 @@ func NewChatHandler(jwtSecret string, notificationService service.NotificationSe
 		notificationService: notificationService,
 		chatService:         chatService,
 		redisClient:         redisClient,
+		upgrader: websocket.Upgrader{
+			CheckOrigin: func(r *http.Request) bool {
+				return true
+			},
+		},	
 	}
 }
 
@@ -78,7 +78,7 @@ func (h *ChatHandler) HandleWebSocket(c *gin.Context) {
 		userID = claims.UserID
 	}
 
-	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
+	conn, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Println("websocket upgrade error:", err)
 		return
