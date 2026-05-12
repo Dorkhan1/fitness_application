@@ -11,6 +11,7 @@ type CloudinaryConfig struct {
 	CloudName string
 	APIKey    string
 	APISecret string
+	UploadFolder string
 }
 
 type RedisConfig struct {
@@ -85,6 +86,7 @@ func Load() (*Config, error) {
 			CloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
 			APIKey:    os.Getenv("CLOUDINARY_API_KEY"),
 			APISecret: os.Getenv("CLOUDINARY_API_SECRET"),
+			UploadFolder: getEnv("CLOUDINARY_UPLOAD_FOLDER", "fitness-app/avatars"),
 		},
 		Redis: RedisConfig{
 			Addr: os.Getenv("REDIS_ADDR"),

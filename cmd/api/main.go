@@ -35,7 +35,7 @@ func main() {
 	// Redis
 	redisClient, err := cache.NewRedisClient(cfg.Redis.Addr)
 	if err != nil {
-    	log.Fatal("failed to connect to redis:", err)
+		log.Fatal("failed to connect to redis:", err)
 	}
 
 	// Rate limiters
@@ -59,13 +59,16 @@ func main() {
 	activityService := service.NewActivityService(activityRepo, notificationService)
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
 	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
-	cloudinaryService, err := service.NewCloudinaryService(cfg.Cloudinary.CloudName, cfg.Cloudinary.APIKey, cfg.Cloudinary.APISecret)
+	cloudinaryService, err := service.NewCloudinaryService(
+		cfg.Cloudinary.CloudName,
+		cfg.Cloudinary.APIKey,
+		cfg.Cloudinary.APISecret,
+		cfg.Cloudinary.UploadFolder)
 	chatService := service.NewChatService(messageRepo)
-	
+
 	if err != nil {
 		log.Fatal("failed to init cloudinary:", err)
 	}
-
 
 	// Handlers
 	authHandler := handler.NewAuthHandler(authService)
@@ -126,13 +129,13 @@ func main() {
 			protected.GET("/users/:user_id/online", chatHandler.GetOnlineStatus)
 
 			// AI routes с rate limiting
-    		ai := protected.Group("/ai")
-    		ai.Use(aiRateLimiter.Middleware("ai"))
-    		{
-        		ai.GET("/workout-plan", aiHandler.GenerateWorkoutPlan)
-        		ai.GET("/nutrition-plan", aiHandler.GenerateNutritionPlan)
-        		ai.POST("/chat", aiHandler.Chat)
-    		}
+			ai := protected.Group("/ai")
+			ai.Use(aiRateLimiter.Middleware("ai"))
+			{
+				ai.GET("/workout-plan", aiHandler.GenerateWorkoutPlan)
+				ai.GET("/nutrition-plan", aiHandler.GenerateNutritionPlan)
+				ai.POST("/chat", aiHandler.Chat)
+			}
 		}
 	}
 
