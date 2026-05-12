@@ -47,6 +47,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&domain.Notification{},
 		&domain.Like{},
 		&domain.Skip{},
+		&domain.RefreshToken{},
 	)
 	if err != nil {
 		return fmt.Errorf("migration failed: %w", err)

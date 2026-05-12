@@ -73,3 +73,10 @@ type SkipRepository interface {
 	FindByUsers(ctx context.Context, senderID, receiverID uuid.UUID) (*domain.Skip, error)
 	FindAllBySender(ctx context.Context, senderID uuid.UUID) ([]uuid.UUID, error)
 }
+
+type RefreshTokenRepository interface {
+	Create(ctx context.Context, token *domain.RefreshToken) error
+	FindByToken(ctx context.Context, token string) (*domain.RefreshToken, error)
+	DeleteByToken(ctx context.Context, token string) error
+	DeleteByUserID(ctx context.Context, userID uuid.UUID) error
+}

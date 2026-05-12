@@ -27,7 +27,6 @@ func (r *userRepo) Create(ctx context.Context, user *domain.User) error {
 func (r *userRepo) FindByID(ctx context.Context, id uuid.UUID) (*domain.User, error) {
 	var user domain.User
 	err := r.db.WithContext(ctx).
-		Preload("Profile").
 		First(&user, "id = ?", id).Error
 	if err != nil {
 		return nil, fmt.Errorf("userRepo.FindByID: %w", err)

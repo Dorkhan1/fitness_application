@@ -54,9 +54,10 @@ func main() {
 	likeRepo := repository.NewLikeRepository(db)
 	matchRepo := repository.NewMatchRepository(db)
 	skipRepo := repository.NewSkipRepository(db)
+	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
 
 	// Services
-	authService := service.NewAuthService(userRepo, &cfg.JWT)
+	authService := service.NewAuthService(userRepo, refreshTokenRepo, &cfg.JWT)
 	profileService := service.NewProfileService(profileRepo, redisClient)
 	matchingService := service.NewMatchingService(profileRepo, skipRepo, redisClient)
 	notificationService := service.NewNotificationService(notificationRepo)
@@ -89,32 +90,32 @@ func main() {
 	r.Use(middleware.CORSMiddleware(cfg.App.AllowedOrigins))
 
 	r.GET("/health", func(c *gin.Context) {
-    // Проверяем PostgreSQL
-    sqlDB, err := db.DB()
-    dbStatus := "ok"
-    if err != nil || sqlDB.Ping() != nil {
-        dbStatus = "unavailable"
-    }
+		// Проверяем PostgreSQL
+		sqlDB, err := db.DB()
+		dbStatus := "ok"
+		if err != nil || sqlDB.Ping() != nil {
+			dbStatus = "unavailable"
+		}
 
-    // Проверяем Redis
-    redisStatus := "ok"
-    if err := redisClient.Ping(c.Request.Context()).Err(); err != nil {
-        redisStatus = "unavailable"
-    }
+		// Проверяем Redis
+		redisStatus := "ok"
+		if err := redisClient.Ping(c.Request.Context()).Err(); err != nil {
+			redisStatus = "unavailable"
+		}
 
-    status := "ok"
-    httpStatus := http.StatusOK
-    if dbStatus != "ok" || redisStatus != "ok" {
-        status = "degraded"
-        httpStatus = http.StatusServiceUnavailable
-    }
+		status := "ok"
+		httpStatus := http.StatusOK
+		if dbStatus != "ok" || redisStatus != "ok" {
+			status = "degraded"
+			httpStatus = http.StatusServiceUnavailable
+		}
 
-    c.JSON(httpStatus, gin.H{
-        "status":   status,
-        "database": dbStatus,
-        "redis":    redisStatus,
-    })
-})
+		c.JSON(httpStatus, gin.H{
+			"status":   status,
+			"database": dbStatus,
+			"redis":    redisStatus,
+		})
+	})
 
 	v1 := r.Group("/api/v1")
 	v1.GET("/ws/chat", chatHandler.HandleWebSocket)
@@ -123,6 +124,8 @@ func main() {
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
+			auth.POST("/refresh", authHandler.Refresh)
+			auth.POST("/logout", authHandler.Logout)
 		}
 		protected := v1.Group("/")
 		protected.Use(middleware.AuthMiddleware(cfg.JWT.Secret))
