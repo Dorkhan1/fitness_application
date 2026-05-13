@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = 'https://fitness-app-production-6dca.up.railway.app/api/v1'
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://fitness-app-production-6dca.up.railway.app/api/v1'
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -9,7 +9,6 @@ const api = axios.create({
   },
 })
 
-// Добавляем токен к каждому запросу
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
   if (token) {
@@ -18,7 +17,6 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Автоматический logout если токен невалиден
 api.interceptors.response.use(
   (response) => response,
   (error) => {
