@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { getNotifications, markAsRead, markAllAsRead } from '../../features/notifications/api/notificationsApi'
 import { requestNotificationPermission, showLocalNotification } from '../../shared/lib/pushNotifications'
+import ThemeToggle from '../../shared/ui/ThemeToggle'
+import { useTheme } from '../../shared/context/ThemeContext'
 
 const Navbar = ({ activePage }) => {
   const navigate = useNavigate()
   const { logout } = useAuth()
+  const { theme } = useTheme()
   const [notifications, setNotifications] = useState([])
   const [showNotifs, setShowNotifs] = useState(false)
   const notifRef = useRef(null)
@@ -20,40 +23,26 @@ const Navbar = ({ activePage }) => {
     } catch (e) {}
   }
 
-  // ✅ ИЗМЕНЕНО: объединили всё в один useEffect + добавили push уведомления
   useEffect(() => {
-    // Запрашиваем разрешение на браузерные уведомления
     requestNotificationPermission()
-
-    // Первый запрос
     fetchNotifications()
-
-    // Polling каждые 30 секунд
     const interval = setInterval(async () => {
       try {
         const data = await getNotifications()
         const newNotifs = data.notifications || []
-
-        // Сравниваем количество непрочитанных
         setNotifications(prev => {
           const prevUnread = prev.filter(n => !n.is_read).length
           const newUnread = newNotifs.filter(n => !n.is_read).length
-
-          // Если появились новые непрочитанные — показываем браузерное уведомление
           if (newUnread > prevUnread) {
             const latest = newNotifs.find(n => !n.is_read)
-            if (latest) {
-              showLocalNotification(latest.title, latest.body)
-            }
+            if (latest) showLocalNotification(latest.title, latest.body)
           }
-
           return newNotifs
         })
       } catch (e) {}
     }, 30000)
-
     return () => clearInterval(interval)
-  }, []) // ✅ только один useEffect вместо двух
+  }, [])
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -91,28 +80,31 @@ const Navbar = ({ activePage }) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
+  // ✅ navBtn теперь использует CSS переменные вместо хардкоженных цветов
   const navBtn = (page, onClick, icon) => (
     <button
       onClick={onClick}
-      className={`relative transition-all hover:scale-110 active:scale-95 ${
-        activePage === page
-          ? 'text-[#E07B39]'
-          : 'text-[#555] hover:text-white'
-      }`}
+      style={{
+        color: activePage === page ? '#E07B39' : 'var(--text-muted)',
+      }}
+      className="relative transition-all hover:scale-110 active:scale-95"
+      onMouseEnter={e => { if (activePage !== page) e.currentTarget.style.color = 'var(--text-primary)' }}
+      onMouseLeave={e => { if (activePage !== page) e.currentTarget.style.color = 'var(--text-muted)' }}
     >
       {icon}
       {activePage === page && (
         <div
-          className="absolute -bottom-4.5 left-1/2 w-1 h-1 rounded-full bg-[#E07B39]"
-          style={{ transform: 'translateX(-50%)' }}
+          className="absolute w-1 h-1 rounded-full bg-[#E07B39]"
+          style={{ bottom: '-18px', left: '50%', transform: 'translateX(-50%)' }}
         />
       )}
     </button>
   )
 
   return (
-    <div className="bg-[#111]/80 backdrop-blur border-b border-[#222] px-6 h-14 flex items-center justify-between shrink-0 relative z-20 anim-fade-down">
-
+    <div
+      className="navbar px-6 h-14 flex items-center justify-between shrink-0 relative z-20 anim-fade-down"
+    >
       {/* Logo */}
       <div
         className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
@@ -123,7 +115,7 @@ const Navbar = ({ activePage }) => {
             <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
           </svg>
         </div>
-        <span className="text-white font-medium text-sm">FitMatch</span>
+        <span style={{ color: 'var(--text-primary)' }} className="font-medium text-sm">FitMatch</span>
       </div>
 
       {/* Nav icons */}
@@ -167,9 +159,10 @@ const Navbar = ({ activePage }) => {
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className={`relative transition-all hover:scale-110 active:scale-95 ${
-              showNotifs ? 'text-[#E07B39]' : 'text-[#555] hover:text-white'
-            }`}
+            style={{ color: showNotifs ? '#E07B39' : 'var(--text-muted)' }}
+            className="relative transition-all hover:scale-110 active:scale-95"
+            onMouseEnter={e => { if (!showNotifs) e.currentTarget.style.color = 'var(--text-primary)' }}
+            onMouseLeave={e => { if (!showNotifs) e.currentTarget.style.color = 'var(--text-muted)' }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -184,10 +177,23 @@ const Navbar = ({ activePage }) => {
 
           {/* Dropdown */}
           {showNotifs && (
-            <div className="absolute right-0 top-8 w-72 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl shadow-xl overflow-hidden anim-scale-in">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-[#2a2a2a]">
+            <div
+              className="absolute right-0 top-8 w-72 rounded-xl shadow-xl overflow-hidden anim-scale-in"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                border: '1px solid var(--border)',
+                boxShadow: '0 20px 60px var(--shadow)',
+              }}
+            >
+              {/* Header */}
+              <div
+                className="flex items-center justify-between px-4 py-3"
+                style={{ borderBottom: '1px solid var(--border)' }}
+              >
                 <div className="flex items-center gap-2">
-                  <p className="text-white text-sm font-medium">Notifications</p>
+                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
+                    Notifications
+                  </p>
                   {unreadCount > 0 && (
                     <span className="bg-[#E07B39] text-white text-xs px-1.5 py-0.5 rounded-full">
                       {unreadCount}
@@ -207,33 +213,44 @@ const Navbar = ({ activePage }) => {
               <div className="max-h-72 overflow-y-auto">
                 {notifications.length === 0 ? (
                   <div className="px-4 py-8 text-center">
-                    <div className="w-10 h-10 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-3">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3"
+                      style={{ backgroundColor: 'var(--bg-input)' }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                       </svg>
                     </div>
-                    <p className="text-[#444] text-xs">No notifications yet</p>
+                    <p style={{ color: 'var(--text-dim)' }} className="text-xs">No notifications yet</p>
                   </div>
                 ) : (
                   notifications.map((notif, index) => (
                     <button
                       key={notif.id}
                       onClick={() => handleNotifClick(notif)}
-                      className={`w-full px-4 py-3 flex items-start gap-3 hover:bg-[#252525] transition-colors text-left border-b border-[#222] last:border-0 ${
-                        !notif.is_read ? 'bg-[#1e1e1e]' : ''
-                      }`}
+                      className="w-full px-4 py-3 flex items-start gap-3 transition-colors text-left last:border-0"
                       style={{
+                        backgroundColor: !notif.is_read ? 'var(--bg-input)' : 'transparent',
+                        borderBottom: '1px solid var(--border)',
                         animation: `fadeUp 0.3s ease ${index * 0.05}s both`,
                       }}
+                      onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.backgroundColor = !notif.is_read ? 'var(--bg-input)' : 'transparent'}
                     >
                       <span className="text-base shrink-0" style={{ fontSize: '16px' }}>
                         {getNotifIcon(notif.type)}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-white text-xs font-medium">{notif.title}</p>
-                        <p className="text-[#555] text-xs mt-0.5 line-clamp-2">{notif.body}</p>
-                        <p className="text-[#333] text-xs mt-1">{formatTime(notif.created_at)}</p>
+                        <p style={{ color: 'var(--text-primary)' }} className="text-xs font-medium">
+                          {notif.title}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 line-clamp-2">
+                          {notif.body}
+                        </p>
+                        <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1">
+                          {formatTime(notif.created_at)}
+                        </p>
                       </div>
                       {!notif.is_read && (
                         <div className="w-2 h-2 rounded-full bg-[#E07B39] shrink-0 mt-1 pulse-orange"></div>
@@ -254,10 +271,16 @@ const Navbar = ({ activePage }) => {
           </svg>
         ))}
 
+        {/* Theme toggle */}
+        <ThemeToggle />
+
         {/* Logout */}
         <button
           onClick={logout}
-          className="text-[#555] hover:text-red-400 hover:scale-110 active:scale-95 transition-all"
+          style={{ color: 'var(--text-muted)' }}
+          className="hover:scale-110 active:scale-95 transition-all"
+          onMouseEnter={e => e.currentTarget.style.color = '#E05555'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>

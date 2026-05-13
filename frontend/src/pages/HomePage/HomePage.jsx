@@ -178,7 +178,7 @@ const HomePage = () => {
   const next = suggestions[currentIndex + 1]
 
   return (
-    <div className="min-h-screen flex flex-col relative" style={{ background: '#141414' }}>
+    <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
     {/* Background SVG */}
     <SportBackground />
     <div className="relative z-10 flex flex-col flex-1">
