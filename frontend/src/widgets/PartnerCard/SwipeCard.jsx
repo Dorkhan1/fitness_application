@@ -1,12 +1,30 @@
 import { useRef, useState, useEffect } from 'react'
+import { useTheme } from '../../shared/context/ThemeContext'
+
+const SPORT_COLORS = {
+  tennis:     { bg: 'var(--accent-bg)',              border: 'rgba(224,123,57,0.3)',  text: '#E07B39' },
+  running:    { bg: 'var(--green-bg)',               border: 'rgba(76,175,130,0.3)', text: 'var(--green)' },
+  football:   { bg: 'rgba(34,102,187,0.1)',          border: 'rgba(34,102,187,0.2)', text: 'var(--blue)' },
+  basketball: { bg: 'var(--accent-bg)',              border: 'rgba(224,123,57,0.3)', text: '#E07B39' },
+  swimming:   { bg: 'rgba(34,102,187,0.1)',          border: 'rgba(34,102,187,0.2)', text: 'var(--blue)' },
+  cycling:    { bg: 'var(--green-bg)',               border: 'rgba(76,175,130,0.3)', text: 'var(--green)' },
+  boxing:     { bg: 'rgba(204,51,51,0.1)',           border: 'rgba(204,51,51,0.2)',  text: 'var(--red)' },
+  volleyball: { bg: 'var(--accent-bg)',              border: 'rgba(224,123,57,0.3)', text: '#E07B39' },
+}
+
+const getDefaultColor = () => ({
+  bg: 'var(--bg-hover)',
+  border: 'var(--border)',
+  text: 'var(--text-secondary)',
+})
 
 const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile }) => {
+  const { theme } = useTheme()
   const cardRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [offsetX, setOffsetX] = useState(0)
   const startX = useRef(0)
 
-  // Сбрасываем offsetX при смене профиля
   useEffect(() => {
     setOffsetX(0)
     setDragging(false)
@@ -39,13 +57,9 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
   const onMouseUp = () => {
     if (!dragging) return
     setDragging(false)
-    if (offsetX > 100) {
-      onSwipeRight()
-    } else if (offsetX < -100) {
-      onSwipeLeft()
-    } else {
-      setOffsetX(0)
-    }
+    if (offsetX > 100) onSwipeRight()
+    else if (offsetX < -100) onSwipeLeft()
+    else setOffsetX(0)
   }
 
   const onTouchStart = (e) => {
@@ -60,13 +74,9 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
 
   const onTouchEnd = () => {
     setDragging(false)
-    if (offsetX > 100) {
-      onSwipeRight()
-    } else if (offsetX < -100) {
-      onSwipeLeft()
-    } else {
-      setOffsetX(0)
-    }
+    if (offsetX > 100) onSwipeRight()
+    else if (offsetX < -100) onSwipeLeft()
+    else setOffsetX(0)
   }
 
   return (
@@ -86,8 +96,11 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
         cursor: dragging ? 'grabbing' : 'grab',
         userSelect: 'none',
         willChange: 'transform',
+        backgroundColor: 'var(--bg-card)',
+        border: '1px solid var(--border)',
+        boxShadow: '0 4px 20px var(--shadow)',
       }}
-      className="absolute inset-0 bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col"
+      className="absolute inset-0 rounded-2xl overflow-hidden flex flex-col"
     >
       {/* MATCH stamp */}
       <div
@@ -105,8 +118,11 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
         SKIP
       </div>
 
-      {/* Avatar */}
-      <div className="bg-[#252525] h-52 flex items-center justify-center relative">
+      {/* Avatar area */}
+      <div
+        className="h-52 flex items-center justify-center relative"
+        style={{ backgroundColor: 'var(--bg-input)' }}
+      >
         {profile.avatar_url ? (
           <img
             src={profile.avatar_url}
@@ -115,7 +131,10 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
             draggable={false}
           />
         ) : (
-          <div className="w-20 h-20 rounded-full border-2 border-[#E07B39] bg-[#2a1f18] flex items-center justify-center">
+          <div
+            className="w-20 h-20 rounded-full border-2 border-[#E07B39] flex items-center justify-center"
+            style={{ backgroundColor: 'var(--accent-bg)' }}
+          >
             <span className="text-[#E07B39] text-2xl font-medium">
               {getInitials(profile.first_name, profile.last_name)}
             </span>
@@ -131,9 +150,20 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
         </div>
 
         {/* Online indicator */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/40 border border-white/10 px-2 py-1 rounded-full">
+        <div
+          className="absolute top-3 left-3 flex items-center gap-1.5 px-2 py-1 rounded-full"
+          style={{
+            backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.4)',
+            border: theme === 'light' ? '1px solid var(--border)' : '1px solid rgba(255,255,255,0.1)',
+          }}
+        >
           <div className="w-1.5 h-1.5 rounded-full bg-[#4CAF82]"></div>
-          <span className="text-white/70 text-xs">Online</span>
+          <span
+            className="text-xs"
+            style={{ color: theme === 'light' ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)' }}
+          >
+            Online
+          </span>
         </div>
 
         {/* View profile button */}
@@ -142,7 +172,12 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
             e.stopPropagation()
             onViewProfile && onViewProfile()
           }}
-          className="absolute bottom-3 right-3 bg-black/40 border border-white/10 text-white/70 text-xs px-3 py-1 rounded-md hover:bg-black/60 transition-colors"
+          className="absolute bottom-3 right-3 text-xs px-3 py-1 rounded-md transition-colors"
+          style={{
+            backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.4)',
+            border: theme === 'light' ? '1px solid var(--border)' : '1px solid rgba(255,255,255,0.1)',
+            color: theme === 'light' ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)',
+          }}
         >
           View profile
         </button>
@@ -152,32 +187,44 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
       <div className="p-4 flex flex-col gap-3">
         <div>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-white text-lg font-medium">
+            <h3 style={{ color: 'var(--text-primary)' }} className="text-lg font-medium">
               {profile.first_name} {profile.last_name}
             </h3>
-            <span className="text-[#666] text-sm">{profile.age}</span>
+            <span style={{ color: 'var(--text-muted)' }} className="text-sm">
+              {profile.age}
+            </span>
           </div>
           <div className="flex items-center gap-2 mt-1">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
               <circle cx="12" cy="10" r="3"/>
             </svg>
-            <span className="text-[#555] text-xs">{profile.city}</span>
-            <span className="text-[#333]">·</span>
-            <span className="text-[#555] text-xs capitalize">{profile.fitness_level}</span>
+            <span style={{ color: 'var(--text-muted)' }} className="text-xs">{profile.city}</span>
+            <span style={{ color: 'var(--border-light)' }}>·</span>
+            <span style={{ color: 'var(--text-muted)' }} className="text-xs capitalize">
+              {profile.fitness_level}
+            </span>
           </div>
         </div>
 
-        {/* Sports */}
+        {/* Sports — цветные бейджи */}
         <div className="flex flex-wrap gap-2">
-          {getSports().map(sport => (
-            <span
-              key={sport}
-              className="bg-[#252525] border border-[#333] text-[#aaa] text-xs px-3 py-1 rounded-full capitalize"
-            >
-              {sport}
-            </span>
-          ))}
+          {getSports().map(sport => {
+            const color = SPORT_COLORS[sport.trim()] || getDefaultColor()
+            return (
+              <span
+                key={sport}
+                className="text-xs px-3 py-1 rounded-full capitalize font-medium"
+                style={{
+                  backgroundColor: color.bg,
+                  border: `1px solid ${color.border}`,
+                  color: color.text,
+                }}
+              >
+                {sport.trim()}
+              </span>
+            )
+          })}
         </div>
 
         {/* Days */}
@@ -185,16 +232,23 @@ const SwipeCard = ({ profile, score, onSwipeLeft, onSwipeRight, onViewProfile })
           {getDays().map(day => (
             <span
               key={day}
-              className="text-[#555] text-xs capitalize"
+              className="text-xs capitalize px-2 py-0.5 rounded-full"
+              style={{
+                color: 'var(--text-muted)',
+                backgroundColor: 'var(--bg-input)',
+                border: '1px solid var(--border)',
+              }}
             >
-              {day}
+              {day.trim()}
             </span>
           ))}
         </div>
 
         {/* Bio */}
         {profile.bio && (
-          <p className="text-[#555] text-xs leading-relaxed line-clamp-2">{profile.bio}</p>
+          <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed line-clamp-2">
+            {profile.bio}
+          </p>
         )}
       </div>
     </div>
