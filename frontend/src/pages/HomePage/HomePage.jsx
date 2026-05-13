@@ -24,8 +24,8 @@ const HomePage = () => {
   const [matchProfiles, setMatchProfiles] = useState({})
   const [showMatch, setShowMatch] = useState(null)
   const [showFilters, setShowFilters] = useState(false)
-  const [filters, setFilters] = useState({ sport: '', level: 'all' })
-  const [appliedFilters, setAppliedFilters] = useState({ sport: '', level: 'all' })
+  const [filters, setFilters] = useState({ sport: '', level: 'all', name: '' })
+  const [appliedFilters, setAppliedFilters] = useState({ sport: '', level: 'all', name: '' })
   const [myId, setMyId] = useState(null)
 
   const { logout, user } = useAuth()
@@ -64,6 +64,7 @@ const HomePage = () => {
       getSuggestions({
         sport: f.sport,
         level: f.level === 'all' ? '' : f.level,
+        name: f.name,
       }),
       getMatches(),
     ])
@@ -376,6 +377,16 @@ const HomePage = () => {
                   <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
+            </div>
+            <div className="mb-5">
+              <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Name</label>
+              <input
+                type="text"
+                value={filters.name}
+                onChange={e => setFilters({...filters, name: e.target.value})}
+                placeholder="Search by name..."
+                className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors"
+              />
             </div>
             <div className="mb-5">
               <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Sport</label>

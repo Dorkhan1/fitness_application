@@ -11,7 +11,14 @@ const AiPage = () => {
   const [nutritionPlan, setNutritionPlan] = useState(null)
   const [loadingWorkout, setLoadingWorkout] = useState(false)
   const [loadingNutrition, setLoadingNutrition] = useState(false)
-  const [chatMessages, setChatMessages] = useState([])
+  const [chatMessages, setChatMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem('ai_chat_history')
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
   const [input, setInput] = useState('')
   const [loadingChat, setLoadingChat] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -65,7 +72,11 @@ const AiPage = () => {
       content: input,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
-    setChatMessages(prev => [...prev, userMsg])
+    setChatMessages(prev => {
+      const updated = [...prev, userMsg]
+      localStorage.setItem('ai_chat_history', JSON.stringify(updated))
+      return updated
+    })
     setInput('')
     setLoadingChat(true)
     try {
@@ -76,7 +87,11 @@ const AiPage = () => {
         content: data.response,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
-      setChatMessages(prev => [...prev, aiMsg])
+      setChatMessages(prev => {
+        const updated = [...prev, aiMsg]
+        localStorage.setItem('ai_chat_history', JSON.stringify(updated))
+        return updated
+      })
     } catch (err) {
       const errMsg = {
         id: Date.now() + 1,
@@ -84,10 +99,19 @@ const AiPage = () => {
         content: 'Sorry, something went wrong. Please try again.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
-      setChatMessages(prev => [...prev, errMsg])
+      setChatMessages(prev => {
+        const updated = [...prev, errMsg]
+        localStorage.setItem('ai_chat_history', JSON.stringify(updated))
+        return updated
+      })
     } finally {
       setLoadingChat(false)
     }
+  }
+
+  const handleClearHistory = () => {
+    setChatMessages([])
+    localStorage.removeItem('ai_chat_history')
   }
 
   const handleKeyDown = (e) => {
@@ -208,7 +232,6 @@ const AiPage = () => {
                   </p>
                 </div>
               )}
-
               <button
                 onClick={handleGetWorkout}
                 disabled={loadingWorkout}
@@ -275,7 +298,6 @@ const AiPage = () => {
                   </p>
                 </div>
               )}
-
               <button
                 onClick={handleGetNutrition}
                 disabled={loadingNutrition}
@@ -303,8 +325,25 @@ const AiPage = () => {
           {/* AI Chat */}
           {activeTab === 'AI Chat' && (
             <div style={{...anim(0.3), minHeight: '400px'}} className="flex flex-col flex-1">
+
               {/* Messages */}
-              <div className="flex-1 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3 overflow-y-auto flex flex-col gap-3" style={{ maxHeight: '400px' }}>
+              <div className="relative flex-1 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3 overflow-y-auto flex flex-col gap-3" style={{ maxHeight: '400px' }}>
+
+                {/* Clear history button */}
+                {chatMessages.length > 0 && (
+                  <button
+                    onClick={handleClearHistory}
+                    className="absolute top-3 right-3 text-[#444] hover:text-[#E05555] text-xs transition-colors flex items-center gap-1"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                      <path d="M10 11v6M14 11v6"/>
+                    </svg>
+                    Clear
+                  </button>
+                )}
+
                 {chatMessages.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
                     <div className="w-12 h-12 bg-[#2a1f18] rounded-full flex items-center justify-center mx-auto mb-3">
@@ -336,11 +375,11 @@ const AiPage = () => {
                   </div>
                 ) : (
                   <>
-                    {chatMessages.map((msg, index) => (
+                    {chatMessages.map((msg) => (
                       <div
                         key={msg.id}
                         className={`flex ${msg.role === 'user' ? 'justify-end' : 'items-end gap-2'}`}
-                        style={{ animation: `fadeUp 0.3s ease both` }}
+                        style={{ animation: 'fadeUp 0.3s ease both' }}
                       >
                         {msg.role === 'ai' && (
                           <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">

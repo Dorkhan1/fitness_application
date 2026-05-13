@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { getNotifications, markAsRead, markAllAsRead } from '../../features/notifications/api/notificationsApi'
+import { requestNotificationPermission, showLocalNotification } from '../../shared/lib/pushNotifications'
 
 const Navbar = ({ activePage }) => {
   const navigate = useNavigate()
@@ -19,11 +20,40 @@ const Navbar = ({ activePage }) => {
     } catch (e) {}
   }
 
+  // ✅ ИЗМЕНЕНО: объединили всё в один useEffect + добавили push уведомления
   useEffect(() => {
+    // Запрашиваем разрешение на браузерные уведомления
+    requestNotificationPermission()
+
+    // Первый запрос
     fetchNotifications()
-    const interval = setInterval(fetchNotifications, 30000)
+
+    // Polling каждые 30 секунд
+    const interval = setInterval(async () => {
+      try {
+        const data = await getNotifications()
+        const newNotifs = data.notifications || []
+
+        // Сравниваем количество непрочитанных
+        setNotifications(prev => {
+          const prevUnread = prev.filter(n => !n.is_read).length
+          const newUnread = newNotifs.filter(n => !n.is_read).length
+
+          // Если появились новые непрочитанные — показываем браузерное уведомление
+          if (newUnread > prevUnread) {
+            const latest = newNotifs.find(n => !n.is_read)
+            if (latest) {
+              showLocalNotification(latest.title, latest.body)
+            }
+          }
+
+          return newNotifs
+        })
+      } catch (e) {}
+    }, 30000)
+
     return () => clearInterval(interval)
-  }, [])
+  }, []) // ✅ только один useEffect вместо двух
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -71,7 +101,6 @@ const Navbar = ({ activePage }) => {
       }`}
     >
       {icon}
-      {/* Active indicator */}
       {activePage === page && (
         <div
           className="absolute -bottom-4.5 left-1/2 w-1 h-1 rounded-full bg-[#E07B39]"
@@ -124,10 +153,12 @@ const Navbar = ({ activePage }) => {
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
         ))}
+
+        {/* AI */}
         {navBtn('ai', () => navigate('/ai'), (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-             <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
-             <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
+            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+            <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
             <circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/>
           </svg>
         ))}
