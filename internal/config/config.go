@@ -19,6 +19,11 @@ type RedisConfig struct {
 	Addr string
 }
 
+type ResendConfig struct {
+	APIKey    string
+	FromEmail string
+}
+
 type Config struct {
 	App        AppConfig
 	Database   DatabaseConfig
@@ -26,6 +31,7 @@ type Config struct {
 	OpenAI     OpenAIConfig
 	Cloudinary CloudinaryConfig
 	Redis      RedisConfig
+	Resend     ResendConfig
 }
 
 type AppConfig struct {
@@ -33,6 +39,7 @@ type AppConfig struct {
 	Env            string
 	GinMode        string
 	AllowedOrigins []string
+	StrictEmail    bool
 }
 
 type DatabaseConfig struct {
@@ -71,6 +78,7 @@ func Load() (*Config, error) {
 				getEnv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000"),
 				",",
 			),
+			StrictEmail:    getEnv("STRICT_EMAIL", "false") == "true",
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
@@ -96,6 +104,10 @@ func Load() (*Config, error) {
 		},
 		Redis: RedisConfig{
 			Addr: os.Getenv("REDIS_ADDR"),
+		},
+		Resend: ResendConfig{
+			APIKey:    os.Getenv("RESEND_API_KEY"),
+			FromEmail: getEnv("RESEND_FROM_EMAIL", "onboarding@resend.dev"),
 		},
 	}, nil
 }

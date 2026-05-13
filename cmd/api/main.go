@@ -57,7 +57,8 @@ func main() {
 	refreshTokenRepo := repository.NewRefreshTokenRepository(db)
 
 	// Services
-	authService := service.NewAuthService(userRepo, refreshTokenRepo, &cfg.JWT)
+	emailService := service.NewEmailService(cfg.Resend.APIKey, cfg.Resend.FromEmail)
+	authService := service.NewAuthService(userRepo, refreshTokenRepo, &cfg.JWT, &cfg.App, emailService, redisClient)
 	profileService := service.NewProfileService(profileRepo, redisClient)
 	matchingService := service.NewMatchingService(profileRepo, skipRepo, redisClient)
 	notificationService := service.NewNotificationService(notificationRepo)
@@ -126,6 +127,8 @@ func main() {
 			auth.POST("/login", authHandler.Login)
 			auth.POST("/refresh", authHandler.Refresh)
 			auth.POST("/logout", authHandler.Logout)
+			auth.POST("/send-verification", authHandler.SendVerificationCode)
+			auth.POST("/verify-email", authHandler.VerifyEmail)
 		}
 		protected := v1.Group("/")
 		protected.Use(middleware.AuthMiddleware(cfg.JWT.Secret))

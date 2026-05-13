@@ -2,11 +2,12 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log"
 	"time"
+	"math/rand"
 
 	"github.com/Dorkhan1/fitness-app/internal/config"
 	"github.com/Dorkhan1/fitness-app/internal/domain"
@@ -14,6 +15,7 @@ import (
 	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -28,23 +30,47 @@ type AuthService interface {
 	Login(ctx context.Context, email, password string) (*domain.User, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken string) error
+	SendVerificationCode(ctx context.Context, email string) error
+	VerifyEmail(ctx context.Context, email, code string) error
 }
 
 type authService struct {
 	userRepo         repository.UserRepository
 	refreshTokenRepo repository.RefreshTokenRepository
 	cfg              *config.JWTConfig
+	appCfg           *config.AppConfig
+	emailService     EmailService
+	redisClient      *redis.Client
 }
 
-func NewAuthService(userRepo repository.UserRepository, refreshTokenRepo repository.RefreshTokenRepository, cfg *config.JWTConfig) AuthService {
+func NewAuthService(
+	userRepo repository.UserRepository,
+	refreshTokenRepo repository.RefreshTokenRepository,
+	cfg *config.JWTConfig,
+	appCfg *config.AppConfig,
+	emailService EmailService,
+	redisClient *redis.Client,
+) AuthService {
 	return &authService{
 		userRepo:         userRepo,
 		refreshTokenRepo: refreshTokenRepo,
 		cfg:              cfg,
+		appCfg:           appCfg,
+		emailService:     emailService,
+		redisClient:      redisClient,
 	}
 }
 
 func (s *authService) Register(ctx context.Context, email, password string) (*domain.User, string, string, error) {
+	verifiedKey := "verified:" + email  // объявляем ДО if блока
+
+	if s.appCfg.StrictEmail {
+		verified, err := s.redisClient.Get(ctx, verifiedKey).Result()
+		if err != nil || verified != "1" {
+			return nil, "", "", errors.New("email not verified, please verify your email first")
+		}
+	}
+
 	existing, err := s.userRepo.FindByEmail(ctx, email)
 	if err == nil && existing != nil {
 		return nil, "", "", ErrUserAlreadyExists
@@ -56,13 +82,16 @@ func (s *authService) Register(ctx context.Context, email, password string) (*do
 	}
 
 	user := &domain.User{
-		Email:    email,
-		Password: string(hashedPassword),
+		Email:      email,
+		Password:   string(hashedPassword),
+		IsVerified: true,
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, "", "", err
 	}
+
+	s.redisClient.Del(ctx, verifiedKey)  // теперь доступен здесь
 
 	accessToken, err := s.generateToken(user)
 	if err != nil {
@@ -158,9 +187,47 @@ func (s *authService) createRefreshToken(ctx context.Context, userID uuid.UUID) 
 	log.Printf("Creating refresh token for user: %s, token: %s", userID, tokenStr)
 
 	if err := s.refreshTokenRepo.Create(ctx, refreshToken); err != nil {
-    log.Printf("Failed to create refresh token: %v", err)
-    return "", err
-}
+		log.Printf("Failed to create refresh token: %v", err)
+		return "", err
+	}
 
 	return tokenStr, nil
+}
+
+func (s *authService) SendVerificationCode(ctx context.Context, email string) error {
+	// Генерируем 6-значный код
+	code := fmt.Sprintf("%06d", rand.Intn(1000000))
+
+	// Сохраняем в Redis на 15 минут
+	key := "verify:" + email
+	if err := s.redisClient.Set(ctx, key, code, 15*time.Minute).Err(); err != nil {
+		return fmt.Errorf("failed to save verification code: %w", err)
+	}
+
+	// Отправляем email
+	return s.emailService.SendVerificationCode(email, code)
+}
+
+func (s *authService) VerifyEmail(ctx context.Context, email, code string) error {
+	key := "verify:" + email
+
+	// Получаем код из Redis
+	savedCode, err := s.redisClient.Get(ctx, key).Result()
+	if err != nil {
+		return errors.New("verification code expired or not found")
+	}
+
+	// Проверяем код
+	if savedCode != code {
+		return errors.New("invalid verification code")
+	}
+
+	// Сохраняем флаг что email верифицирован (для регистрации)
+	verifiedKey := "verified:" + email
+	s.redisClient.Set(ctx, verifiedKey, "1", 30*time.Minute)
+
+	// Удаляем код из Redis
+	s.redisClient.Del(ctx, key)
+
+	return nil
 }
