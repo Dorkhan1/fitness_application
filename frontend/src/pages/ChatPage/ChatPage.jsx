@@ -21,7 +21,7 @@ const ChatPage = () => {
   const [myId, setMyId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [visible, setVisible] = useState(false)
-  const [showChat, setShowChat] = useState(false) // мобильный стейт
+  const [showChat, setShowChat] = useState(false)
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
@@ -149,7 +149,7 @@ const ChatPage = () => {
   const activeProfile = activeMatch ? matchProfiles[activeMatch.id] : null
 
   return (
-    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <SportBackground />
       <div className="relative z-10 flex flex-col" style={{ height: '100vh' }}>
 
@@ -157,38 +157,40 @@ const ChatPage = () => {
 
         <div className="flex flex-1 overflow-hidden">
 
-          {/* Sidebar — на мобиле скрывается когда открыт чат */}
+          {/* Sidebar */}
           <div
-            className={`
-              bg-[#111]/60 border-r border-[#222] flex flex-col
-              w-full md:w-64 md:flex md:shrink-0
-              ${showChat ? 'hidden md:flex' : 'flex'}
-            `}
+            className={`flex flex-col w-full md:w-64 md:flex md:shrink-0 ${showChat ? 'hidden md:flex' : 'flex'}`}
             style={{
+              backgroundColor: 'var(--bg-secondary)',
+              borderRight: '1px solid var(--border)',
               opacity: visible ? 1 : 0,
               transform: visible ? 'translateX(0)' : 'translateX(-20px)',
               transition: 'opacity 0.4s ease, transform 0.4s ease',
             }}
           >
-            <div className="p-4 border-b border-[#222]">
-              <p className="text-white text-sm font-medium">Messages</p>
-              <p className="text-[#555] text-xs mt-0.5">{matches.length} matches</p>
+            {/* Sidebar header */}
+            <div className="p-4" style={{ borderBottom: '1px solid var(--border)' }}>
+              <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">Messages</p>
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5">{matches.length} matches</p>
             </div>
 
             <div className="flex-1 overflow-y-auto">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
                   <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
-                  <p className="text-[#444] text-xs">Loading...</p>
+                  <p style={{ color: 'var(--text-dim)' }} className="text-xs">Loading...</p>
                 </div>
               ) : matches.length === 0 ? (
                 <div className="px-4 py-8 text-center anim-scale-in">
-                  <div className="w-10 h-10 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-3">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3"
+                    style={{ backgroundColor: 'var(--bg-input)' }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                   </div>
-                  <p className="text-[#444] text-xs leading-relaxed mb-3">
+                  <p style={{ color: 'var(--text-dim)' }} className="text-xs leading-relaxed mb-3">
                     No matches yet. Swipe right on partners to match!
                   </p>
                   <button
@@ -209,20 +211,29 @@ const ChatPage = () => {
                     <button
                       key={match.id}
                       onClick={() => handleSelectMatch(match)}
-                      className={`w-full px-4 py-3 flex items-center gap-3 transition-all text-left border-l-2 ${
-                        isActive
-                          ? 'bg-[#1a1a1a] border-[#E07B39]'
-                          : 'border-transparent hover:bg-[#161616]'
-                      }`}
+                      className="w-full px-4 py-3 flex items-center gap-3 transition-all text-left border-l-2"
                       style={{
+                        backgroundColor: isActive ? 'var(--bg-hover)' : 'transparent',
+                        borderLeftColor: isActive ? '#E07B39' : 'transparent',
                         opacity: visible ? 1 : 0,
                         transform: visible ? 'translateX(0)' : 'translateX(-16px)',
-                        transition: `opacity 0.4s ease ${index * 0.06}s, transform 0.4s ease ${index * 0.06}s`,
+                        transition: `opacity 0.4s ease ${index * 0.06}s, transform 0.4s ease ${index * 0.06}s, background-color 0.2s ease`,
+                      }}
+                      onMouseEnter={e => {
+                        if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-input)'
+                      }}
+                      onMouseLeave={e => {
+                        if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'
                       }}
                     >
-                      <div className={`w-10 h-10 rounded-full bg-[#2a1f18] border flex items-center justify-center shrink-0 transition-all ${
-                        isActive ? 'border-[#E07B39] scale-110' : 'border-[#E07B39]/50'
-                      }`}>
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all"
+                        style={{
+                          backgroundColor: 'var(--accent-bg)',
+                          border: `1.5px solid ${isActive ? '#E07B39' : 'rgba(224,123,57,0.4)'}`,
+                          transform: isActive ? 'scale(1.1)' : 'scale(1)',
+                        }}
+                      >
                         {profile?.avatar_url ? (
                           <img src={profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full"/>
                         ) : (
@@ -232,15 +243,17 @@ const ChatPage = () => {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium truncate transition-colors ${isActive ? 'text-white' : 'text-[#aaa]'}`}>
+                        <p
+                          className="text-sm font-medium truncate transition-colors"
+                          style={{ color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                        >
                           {profile ? `${profile.first_name} ${profile.last_name}` : '...'}
                         </p>
-                        <p className="text-[#555] text-xs truncate mt-0.5">
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate mt-0.5">
                           {lastMsg ? lastMsg.content : profile?.sports?.split(',')[0] || ''}
                         </p>
                       </div>
-                      {/* Стрелка на мобиле */}
-                      <svg className="md:hidden text-[#444]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg className="md:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="2">
                         <path d="M9 18l6-6-6-6"/>
                       </svg>
                     </button>
@@ -250,44 +263,64 @@ const ChatPage = () => {
             </div>
           </div>
 
-          {/* Chat area — на мобиле показывается на весь экран */}
-          <div className={`
-            flex-1 flex flex-col overflow-hidden
-            ${showChat ? 'flex' : 'hidden md:flex'}
-          `}>
+          {/* Chat area */}
+          <div className={`flex-1 flex flex-col overflow-hidden ${showChat ? 'flex' : 'hidden md:flex'}`}>
             {activeMatch && activeProfile ? (
               <>
                 {/* Chat header */}
-                <div className="px-4 h-14 border-b border-[#222] flex items-center gap-3 shrink-0 bg-[#111]/40">
-                  {/* Кнопка назад — только на мобиле */}
+                <div
+                  className="px-4 h-14 flex items-center gap-3 shrink-0"
+                  style={{
+                    borderBottom: '1px solid var(--border)',
+                    backgroundColor: 'var(--bg-secondary)',
+                  }}
+                >
+                  {/* Back button mobile */}
                   <button
                     onClick={handleBack}
-                    className="md:hidden text-[#555] hover:text-white transition-colors mr-1"
+                    className="md:hidden mr-1 transition-colors hover:scale-110"
+                    style={{ color: 'var(--text-muted)' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M19 12H5M12 5l-7 7 7 7"/>
                     </svg>
                   </button>
 
-                  <div className="w-9 h-9 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: 'var(--accent-bg)', border: '1.5px solid #E07B39' }}
+                  >
                     <span className="text-[#E07B39] text-xs font-medium">
                       {getInitials(activeProfile.first_name, activeProfile.last_name)}
                     </span>
                   </div>
+
                   <div>
-                    <p className="text-white text-sm font-medium">
+                    <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
                       {activeProfile.first_name} {activeProfile.last_name}
                     </p>
                     <div className="flex items-center gap-1">
-                      <div className={`w-1.5 h-1.5 rounded-full transition-colors ${connected ? 'bg-[#4CAF82]' : 'bg-[#555]'}`}></div>
-                      <span className={`text-xs transition-colors ${connected ? 'text-[#4CAF82]' : 'text-[#555]'}`}>
+                      <div
+                        className="w-1.5 h-1.5 rounded-full transition-colors"
+                        style={{ backgroundColor: connected ? '#4CAF82' : 'var(--text-dim)' }}
+                      ></div>
+                      <span
+                        className="text-xs transition-colors"
+                        style={{ color: connected ? '#4CAF82' : 'var(--text-muted)' }}
+                      >
                         {connected ? 'Connected' : 'Connecting...'}
                       </span>
                     </div>
                   </div>
+
                   <button
                     onClick={() => navigate(`/profile/${activeProfile.partnerId}`)}
-                    className="ml-auto text-[#555] hover:text-white hover:scale-110 transition-all"
+                    className="ml-auto hover:scale-110 transition-all"
+                    style={{ color: 'var(--text-muted)' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -297,17 +330,25 @@ const ChatPage = () => {
                 </div>
 
                 {/* Messages */}
-                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+                <div
+                  className="flex-1 overflow-y-auto p-4 flex flex-col gap-3"
+                  style={{ backgroundColor: 'var(--bg-primary)' }}
+                >
                   {activeMessages.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center anim-scale-in">
                       <div className="text-center">
-                        <div className="w-12 h-12 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-3">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                        <div
+                          className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
+                          style={{ backgroundColor: 'var(--bg-card)' }}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                           </svg>
                         </div>
-                        <p className="text-[#555] text-sm">Say hi to {activeProfile.first_name}!</p>
-                        <p className="text-[#333] text-xs mt-1">Start a conversation</p>
+                        <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+                          Say hi to {activeProfile.first_name}!
+                        </p>
+                        <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1">Start a conversation</p>
                       </div>
                     </div>
                   ) : (
@@ -318,21 +359,36 @@ const ChatPage = () => {
                         style={{ animation: `fadeUp 0.3s ease ${Math.min(index * 0.03, 0.3)}s both` }}
                       >
                         {msg.incoming && (
-                          <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
+                          <div
+                            className="w-7 h-7 rounded-full border border-[#E07B39] flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: 'var(--accent-bg)' }}
+                          >
                             <span className="text-[#E07B39] text-xs">
                               {getInitials(activeProfile.first_name, activeProfile.last_name)}
                             </span>
                           </div>
                         )}
-                        <div className={`max-w-[70%] px-4 py-2.5 rounded-2xl ${
-                          msg.incoming
-                            ? 'bg-[#1e1e1e] border border-[#2a2a2a] rounded-bl-sm'
-                            : 'bg-[#E07B39] rounded-br-sm'
-                        }`}>
-                          <p className={`text-sm leading-relaxed ${msg.incoming ? 'text-[#ddd]' : 'text-white'}`}>
+                        <div
+                          className="max-w-[70%] px-4 py-2.5"
+                          style={msg.incoming ? {
+                            backgroundColor: 'var(--bg-card)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '16px 16px 16px 4px',
+                          } : {
+                            backgroundColor: '#E07B39',
+                            borderRadius: '16px 16px 4px 16px',
+                          }}
+                        >
+                          <p
+                            className="text-sm leading-relaxed"
+                            style={{ color: msg.incoming ? 'var(--text-secondary)' : 'white' }}
+                          >
                             {msg.content}
                           </p>
-                          <p className={`text-xs mt-1 text-right ${msg.incoming ? 'text-[#444]' : 'text-white/50'}`}>
+                          <p
+                            className="text-xs mt-1 text-right"
+                            style={{ color: msg.incoming ? 'var(--text-dim)' : 'rgba(255,255,255,0.5)' }}
+                          >
                             {msg.time}
                           </p>
                         </div>
@@ -343,15 +399,27 @@ const ChatPage = () => {
                 </div>
 
                 {/* Input */}
-                <div className="px-4 py-3 border-t border-[#222] flex items-center gap-3 shrink-0 bg-[#111]/40">
-                  <div className="flex-1 bg-[#1e1e1e] border border-[#2a2a2a] rounded-full px-4 h-10 flex items-center focus-within:border-[#E07B39]/50 transition-colors">
+                <div
+                  className="px-4 py-3 flex items-center gap-3 shrink-0"
+                  style={{
+                    borderTop: '1px solid var(--border)',
+                    backgroundColor: 'var(--bg-secondary)',
+                  }}
+                >
+                  <div
+                    className="flex-1 rounded-full px-4 h-10 flex items-center transition-colors"
+                    style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)' }}
+                    onFocus={e => e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'}
+                    onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
+                  >
                     <input
                       type="text"
                       value={input}
                       onChange={e => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder="Type a message..."
-                      className="flex-1 bg-transparent text-white text-sm outline-none placeholder-[#444]"
+                      className="flex-1 bg-transparent text-sm outline-none"
+                      style={{ color: 'var(--text-primary)' }}
                     />
                   </div>
                   <button
@@ -368,15 +436,21 @@ const ChatPage = () => {
               </>
             ) : (
               /* Desktop empty state */
-              <div className="hidden md:flex flex-1 items-center justify-center">
+              <div
+                className="hidden md:flex flex-1 items-center justify-center"
+                style={{ backgroundColor: 'var(--bg-primary)' }}
+              >
                 <div className="text-center anim-scale-in delay-2">
-                  <div className="w-14 h-14 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+                    style={{ backgroundColor: 'var(--bg-card)' }}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                   </div>
-                  <p className="text-white text-sm font-medium mb-1">Select a chat</p>
-                  <p className="text-[#444] text-xs">Choose a match to start messaging</p>
+                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium mb-1">Select a chat</p>
+                  <p style={{ color: 'var(--text-dim)' }} className="text-xs">Choose a match to start messaging</p>
                 </div>
               </div>
             )}

@@ -33,6 +33,19 @@ const formatDate = (dateStr) => {
 
 const TABS = ['All', 'Created', 'Joined']
 
+const inputStyle = {
+  width: '100%',
+  backgroundColor: 'var(--bg-hover)',
+  border: '1px solid var(--border-light)',
+  borderRadius: '8px',
+  padding: '0 16px',
+  height: '40px',
+  color: 'var(--text-primary)',
+  fontSize: '14px',
+  outline: 'none',
+  transition: 'border-color 0.2s ease',
+}
+
 const ActivitiesPage = () => {
   const navigate = useNavigate()
   const [activities, setActivities] = useState([])
@@ -93,7 +106,6 @@ const ActivitiesPage = () => {
   }, [activeTab])
 
   const handleSearch = (e) => setSearch(e.target.value)
-
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     fetchActivities(search)
@@ -144,14 +156,52 @@ const ActivitiesPage = () => {
     return { label: 'Join activity', disabled: false, style: 'border' }
   }
 
-  const getStatusColor = (status) => {
-    if (status === 'open') return { bg: 'bg-[#1a2a1f]', text: 'text-[#4CAF82]', border: 'border-[#4CAF82]/20' }
-    if (status === 'full') return { bg: 'bg-[#2a1a1a]', text: 'text-[#E05555]', border: 'border-[#E05555]/20' }
-    return { bg: 'bg-[#1e1e1e]', text: 'text-[#555]', border: 'border-[#333]' }
+  const getStatusStyle = (status) => {
+    if (status === 'open') return {
+      backgroundColor: 'var(--green-bg)',
+      color: 'var(--green)',
+      border: '1px solid rgba(76,175,130,0.2)',
+    }
+    if (status === 'full') return {
+      backgroundColor: 'rgba(204,51,51,0.1)',
+      color: 'var(--red)',
+      border: '1px solid rgba(204,51,51,0.2)',
+    }
+    return {
+      backgroundColor: 'var(--bg-input)',
+      color: 'var(--text-muted)',
+      border: '1px solid var(--border)',
+    }
+  }
+
+  const getJoinBtnStyle = (style) => {
+    if (style === 'border') return {
+      backgroundColor: 'transparent',
+      border: '1px solid #E07B39',
+      color: '#E07B39',
+    }
+    if (style === 'joined') return {
+      backgroundColor: 'var(--green-bg)',
+      border: '1px solid rgba(76,175,130,0.3)',
+      color: 'var(--green)',
+      cursor: 'default',
+    }
+    if (style === 'yours') return {
+      backgroundColor: 'var(--accent-bg)',
+      border: '1px solid rgba(224,123,57,0.3)',
+      color: '#E07B39',
+      cursor: 'default',
+    }
+    return {
+      backgroundColor: 'var(--bg-input)',
+      border: '1px solid var(--border)',
+      color: 'var(--text-dim)',
+      cursor: 'not-allowed',
+    }
   }
 
   return (
-    <div className="min-h-screen bg-[#141414] flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <SportBackground />
       <div className="relative z-10 flex flex-col flex-1">
 
@@ -162,8 +212,8 @@ const ActivitiesPage = () => {
           {/* Header */}
           <div className="flex items-center justify-between mb-6 anim-fade-down">
             <div>
-              <h1 className="text-white text-xl font-medium mb-1">Activities</h1>
-              <p className="text-[#555] text-sm">Find or create workout events</p>
+              <h1 style={{ color: 'var(--text-primary)' }} className="text-xl font-medium mb-1">Activities</h1>
+              <p style={{ color: 'var(--text-muted)' }} className="text-sm">Find or create workout events</p>
             </div>
             <button
               onClick={() => setShowModal(true)}
@@ -178,16 +228,20 @@ const ActivitiesPage = () => {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 mb-5 bg-[#1a1a1a] p-1 rounded-xl anim-fade-up delay-1">
+          <div
+            className="flex gap-1 mb-5 p-1 rounded-xl anim-fade-up delay-1"
+            style={{ backgroundColor: 'var(--bg-input)' }}
+          >
             {TABS.map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`flex-1 h-8 rounded-lg text-xs font-medium transition-all ${
-                  activeTab === tab
-                    ? 'bg-[#E07B39] text-white scale-[1.02]'
-                    : 'text-[#555] hover:text-white'
-                }`}
+                className="flex-1 h-8 rounded-lg text-xs font-medium transition-all"
+                style={{
+                  backgroundColor: activeTab === tab ? '#E07B39' : 'transparent',
+                  color: activeTab === tab ? 'white' : 'var(--text-muted)',
+                  transform: activeTab === tab ? 'scale(1.02)' : 'scale(1)',
+                }}
               >
                 {tab}
               </button>
@@ -197,8 +251,11 @@ const ActivitiesPage = () => {
           {/* Search */}
           {activeTab === 'All' && (
             <form onSubmit={handleSearchSubmit} className="mb-5 anim-fade-up delay-2">
-              <div className="bg-[#1e1e1e] border border-[#2a2a2a] rounded-lg px-4 h-11 flex items-center gap-3 focus-within:border-[#E07B39]/50 transition-colors">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
+              <div
+                className="rounded-lg px-4 h-11 flex items-center gap-3 transition-colors"
+                style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)' }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
                   <circle cx="11" cy="11" r="8"/>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
@@ -207,13 +264,15 @@ const ActivitiesPage = () => {
                   value={search}
                   onChange={handleSearch}
                   placeholder="Search by sport (tennis, running...)"
-                  className="flex-1 bg-transparent text-white text-sm outline-none placeholder-[#444]"
+                  className="flex-1 bg-transparent text-sm outline-none"
+                  style={{ color: 'var(--text-primary)' }}
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => { setSearch(''); fetchActivities() }}
-                    className="text-[#444] hover:text-white transition-colors"
+                    style={{ color: 'var(--text-dim)' }}
+                    className="hover:text-[#E07B39] transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <line x1="18" y1="6" x2="6" y2="18"/>
@@ -236,31 +295,33 @@ const ActivitiesPage = () => {
           {loading ? (
             <div className="flex flex-col items-center gap-3 py-12">
               <div className="w-8 h-8 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
-              <p className="text-[#555] text-sm">Loading activities...</p>
+              <p style={{ color: 'var(--text-muted)' }} className="text-sm">Loading activities...</p>
             </div>
           ) : activities.length === 0 ? (
             <div className="text-center py-12 anim-scale-in">
-              <div className="w-14 h-14 bg-[#1e1e1e] rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5">
+              <div
+                className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ backgroundColor: 'var(--bg-card)' }}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                   <rect x="3" y="4" width="18" height="18" rx="2"/>
                   <line x1="16" y1="2" x2="16" y2="6"/>
                   <line x1="8" y1="2" x2="8" y2="6"/>
                   <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
               </div>
-              <p className="text-white text-sm font-medium mb-2">
+              <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium mb-2">
                 {activeTab === 'Created' ? 'No activities created yet' :
                  activeTab === 'Joined' ? 'No activities joined yet' :
                  'No activities found'}
               </p>
-              <p className="text-[#555] text-xs">
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
                 {activeTab === 'All' ? 'Be the first to create one!' : ''}
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
               {activities.map((activity, index) => {
-                const status = getStatusColor(activity.status)
                 const joinState = getJoinButtonState(activity)
                 const participants = activity.participants?.length || 0
                 const color = SPORT_COLORS[activity.sport] || '#E07B39'
@@ -268,8 +329,10 @@ const ActivitiesPage = () => {
                 return (
                   <div
                     key={activity.id}
-                    className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 card-hover"
+                    className="rounded-xl p-4 card-hover"
                     style={{
+                      backgroundColor: 'var(--bg-card)',
+                      border: '1px solid var(--border)',
                       opacity: visible ? 1 : 0,
                       transform: visible ? 'translateY(0)' : 'translateY(20px)',
                       transition: `opacity 0.4s ease ${index * 0.07}s, transform 0.4s ease ${index * 0.07}s`,
@@ -279,67 +342,77 @@ const ActivitiesPage = () => {
                       <div className="flex items-center gap-3">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                          style={{ background: `${color}15` }}
+                          style={{ backgroundColor: `${color}18` }}
                         >
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8">
                             <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
                           </svg>
                         </div>
                         <div>
-                          <h3 className="text-white text-sm font-medium">{activity.title}</h3>
-                          <p className="text-[#555] text-xs mt-0.5 capitalize">
+                          <h3 style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">{activity.title}</h3>
+                          <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 capitalize">
                             {activity.sport} · by {activity.creator?.email?.split('@')[0] || 'Unknown'}
                           </p>
                         </div>
                       </div>
-                      <span className={`text-xs px-3 py-1 rounded-full border shrink-0 ${status.bg} ${status.text} ${status.border}`}>
+                      <span
+                        className="text-xs px-3 py-1 rounded-full shrink-0"
+                        style={getStatusStyle(activity.status)}
+                      >
                         {activity.status}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap gap-4 mb-4">
                       <div className="flex items-center gap-1.5">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
                           <rect x="3" y="4" width="18" height="18" rx="2"/>
                           <line x1="16" y1="2" x2="16" y2="6"/>
                           <line x1="8" y1="2" x2="8" y2="6"/>
                           <line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
-                        <span className="text-[#666] text-xs">{formatDate(activity.scheduled_at)}</span>
+                        <span style={{ color: 'var(--text-muted)' }} className="text-xs">{formatDate(activity.scheduled_at)}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
                           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                           <circle cx="12" cy="10" r="3"/>
                         </svg>
-                        <span className="text-[#666] text-xs">{activity.location}</span>
+                        <span style={{ color: 'var(--text-muted)' }} className="text-xs">{activity.location}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
                           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                           <circle cx="9" cy="7" r="4"/>
                           <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
                         </svg>
-                        <span className="text-[#666] text-xs">{participants}/{activity.max_players}</span>
+                        <span style={{ color: 'var(--text-muted)' }} className="text-xs">{participants}/{activity.max_players}</span>
                       </div>
                     </div>
 
                     {activity.description && (
-                      <p className="text-[#555] text-xs mb-4 leading-relaxed">{activity.description}</p>
+                      <p style={{ color: 'var(--text-muted)' }} className="text-xs mb-4 leading-relaxed">
+                        {activity.description}
+                      </p>
                     )}
 
                     <button
                       onClick={() => joinState.style === 'border' && handleJoin(activity.id)}
                       disabled={joinState.disabled || joining === activity.id}
-                      className={`w-full h-9 rounded-lg text-sm font-medium transition-all ${
-                        joinState.style === 'border'
-                          ? 'bg-transparent border border-[#E07B39] text-[#E07B39] hover:bg-[#E07B39] hover:text-white hover:scale-[1.01]'
-                          : joinState.style === 'joined'
-                          ? 'bg-[#1a2420] border border-[#4CAF82]/30 text-[#4CAF82] cursor-default'
-                          : joinState.style === 'yours'
-                          ? 'bg-[#2a1f18] border border-[#E07B39]/30 text-[#E07B39] cursor-default'
-                          : 'bg-[#1e1e1e] border border-[#2a2a2a] text-[#444] cursor-not-allowed'
-                      }`}
+                      className="w-full h-9 rounded-lg text-sm font-medium transition-all"
+                      style={getJoinBtnStyle(joinState.style)}
+                      onMouseEnter={e => {
+                        if (joinState.style === 'border') {
+                          e.currentTarget.style.backgroundColor = '#E07B39'
+                          e.currentTarget.style.color = 'white'
+                        }
+                      }}
+                      onMouseLeave={e => {
+                        if (joinState.style === 'border') {
+                          e.currentTarget.style.backgroundColor = 'transparent'
+                          e.currentTarget.style.color = '#E07B39'
+                        }
+                      }}
                     >
                       {joining === activity.id ? (
                         <span className="flex items-center justify-center gap-2">
@@ -359,14 +432,21 @@ const ActivitiesPage = () => {
 
         {/* Create Modal */}
         {showModal && (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4 anim-fade-in">
-            <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto anim-slide-up">
+          <div
+            className="fixed inset-0 flex items-center justify-center z-50 px-4 anim-fade-in"
+            style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+          >
+            <div
+              className="rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto anim-slide-up"
+              style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-white text-lg font-medium">New Activity</h2>
+                  <h2 style={{ color: 'var(--text-primary)' }} className="text-lg font-medium">New Activity</h2>
                   <button
                     onClick={() => setShowModal(false)}
-                    className="text-[#555] hover:text-white transition-colors hover:rotate-90 duration-200"
+                    style={{ color: 'var(--text-muted)' }}
+                    className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <line x1="18" y1="6" x2="6" y2="18"/>
@@ -376,36 +456,80 @@ const ActivitiesPage = () => {
                 </div>
 
                 <form onSubmit={handleCreate} className="space-y-4">
-                  <div>
-                    <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Sport</label>
-                    <input type="text" value={form.sport} onChange={e => setForm({...form, sport: e.target.value})} placeholder="tennis, running..." required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors"/>
-                  </div>
-                  <div>
-                    <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Title</label>
-                    <input type="text" value={form.title} onChange={e => setForm({...form, title: e.target.value})} placeholder="Tennis match at Central Park" required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors"/>
-                  </div>
+                  {[
+                    { label: 'Sport', field: 'sport', placeholder: 'tennis, running...', type: 'text', required: true },
+                    { label: 'Title', field: 'title', placeholder: 'Tennis match at Central Park', type: 'text', required: true },
+                    { label: 'Location', field: 'location', placeholder: 'Central Park Court 3', type: 'text', required: true },
+                  ].map(({ label, field, placeholder, type, required }) => (
+                    <div key={field}>
+                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">{label}</label>
+                      <input
+                        type={type}
+                        value={form[field]}
+                        onChange={e => setForm({...form, [field]: e.target.value})}
+                        placeholder={placeholder}
+                        required={required}
+                        style={inputStyle}
+                        onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
+                        onBlur={e => e.target.style.borderColor = 'var(--border-light)'}
+                      />
+                    </div>
+                  ))}
+
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">City</label>
-                      <input type="text" value={form.city} onChange={e => setForm({...form, city: e.target.value})} placeholder="Astana" required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors"/>
+                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">City</label>
+                      <input
+                        type="text"
+                        value={form.city}
+                        onChange={e => setForm({...form, city: e.target.value})}
+                        placeholder="Astana"
+                        required
+                        style={inputStyle}
+                        onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
+                        onBlur={e => e.target.style.borderColor = 'var(--border-light)'}
+                      />
                     </div>
                     <div>
-                      <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Max players</label>
-                      <input type="number" value={form.max_players} onChange={e => setForm({...form, max_players: e.target.value})} min="2" max="20" required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none focus:border-[#E07B39]/50 transition-colors"/>
+                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Max players</label>
+                      <input
+                        type="number"
+                        value={form.max_players}
+                        onChange={e => setForm({...form, max_players: e.target.value})}
+                        min="2" max="20" required
+                        style={inputStyle}
+                        onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
+                        onBlur={e => e.target.style.borderColor = 'var(--border-light)'}
+                      />
                     </div>
                   </div>
+
                   <div>
-                    <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Location</label>
-                    <input type="text" value={form.location} onChange={e => setForm({...form, location: e.target.value})} placeholder="Central Park Court 3" required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors"/>
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Date & Time</label>
+                    <input
+                      type="datetime-local"
+                      value={form.scheduled_at}
+                      onChange={e => setForm({...form, scheduled_at: e.target.value})}
+                      required
+                      style={inputStyle}
+                      onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
+                      onBlur={e => e.target.style.borderColor = 'var(--border-light)'}
+                    />
                   </div>
+
                   <div>
-                    <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Date & Time</label>
-                    <input type="datetime-local" value={form.scheduled_at} onChange={e => setForm({...form, scheduled_at: e.target.value})} required className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 h-10 text-white text-sm outline-none focus:border-[#E07B39]/50 transition-colors"/>
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Description</label>
+                    <textarea
+                      value={form.description}
+                      onChange={e => setForm({...form, description: e.target.value})}
+                      placeholder="Looking for intermediate player..."
+                      rows={3}
+                      style={{ ...inputStyle, height: 'auto', padding: '12px 16px', resize: 'none' }}
+                      onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
+                      onBlur={e => e.target.style.borderColor = 'var(--border-light)'}
+                    />
                   </div>
-                  <div>
-                    <label className="block text-[#888] text-xs uppercase tracking-wider mb-2">Description</label>
-                    <textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder="Looking for intermediate player..." rows={3} className="w-full bg-[#252525] border border-[#333] rounded-lg px-4 py-3 text-white text-sm outline-none placeholder-[#444] focus:border-[#E07B39]/50 transition-colors resize-none"/>
-                  </div>
+
                   <button
                     type="submit"
                     className="w-full h-10 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98]"

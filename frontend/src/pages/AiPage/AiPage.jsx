@@ -131,11 +131,13 @@ const AiPage = () => {
       return (
         <p
           key={i}
-          className={`text-sm leading-relaxed mb-1 ${
-            isHeader ? 'text-[#E07B39] font-medium mt-3' :
-            isPoint ? 'text-[#aaa] pl-2' :
-            'text-[#888]'
-          }`}
+          style={{
+            color: isHeader ? '#E07B39' : 'var(--text-muted)',
+            fontWeight: isHeader ? '500' : 'normal',
+            marginTop: isHeader ? '12px' : '0',
+            paddingLeft: isPoint ? '8px' : '0',
+          }}
+          className="text-sm leading-relaxed mb-1"
         >
           {cleanLine}
         </p>
@@ -150,7 +152,7 @@ const AiPage = () => {
   })
 
   return (
-    <div className="min-h-screen bg-[#141414] relative">
+    <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <SportBackground />
       <div className="relative z-10 flex flex-col min-h-screen">
 
@@ -161,29 +163,33 @@ const AiPage = () => {
           {/* Header */}
           <div style={anim(0.1)} className="mb-6">
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-8 h-8 bg-[#2a1f18] rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--accent-bg)' }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="1.8">
                   <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
                   <circle cx="9" cy="14" r="1" fill="#E07B39" stroke="none"/>
                   <circle cx="15" cy="14" r="1" fill="#E07B39" stroke="none"/>
                 </svg>
               </div>
-              <h1 className="text-white text-xl font-medium">AI Assistant</h1>
+              <h1 style={{ color: 'var(--text-primary)' }} className="text-xl font-medium">AI Assistant</h1>
             </div>
-            <p className="text-[#555] text-sm">Personalized plans and fitness advice</p>
+            <p style={{ color: 'var(--text-muted)' }} className="text-sm">Personalized plans and fitness advice</p>
           </div>
 
           {/* Tabs */}
-          <div style={anim(0.2)} className="flex gap-1 bg-[#1a1a1a] p-1 rounded-xl mb-6">
+          <div
+            style={{ ...anim(0.2), backgroundColor: 'var(--bg-input)' }}
+            className="flex gap-1 p-1 rounded-xl mb-6"
+          >
             {TABS.map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`flex-1 h-8 rounded-lg text-xs font-medium transition-all ${
-                  activeTab === tab
-                    ? 'bg-[#E07B39] text-white scale-[1.02]'
-                    : 'text-[#555] hover:text-white'
-                }`}
+                className="flex-1 h-8 rounded-lg text-xs font-medium transition-all"
+                style={{
+                  backgroundColor: activeTab === tab ? '#E07B39' : 'transparent',
+                  color: activeTab === tab ? 'white' : 'var(--text-muted)',
+                  transform: activeTab === tab ? 'scale(1.02)' : 'scale(1)',
+                }}
               >
                 {tab}
               </button>
@@ -194,40 +200,59 @@ const AiPage = () => {
           {activeTab === 'Workout Plan' && (
             <div style={anim(0.3)} className="flex flex-col gap-4 flex-1">
               {workoutPlan ? (
-                <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 flex-1">
+                <div
+                  className="rounded-xl p-4 flex-1"
+                  style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                >
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-[#2a1f18] rounded-lg flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--accent-bg)' }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="2">
                           <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
                         </svg>
                       </div>
                       <div>
-                        <p className="text-white text-sm font-medium">Weekly Workout Plan</p>
-                        <p className="text-[#555] text-xs">Personalized for your level</p>
+                        <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">Weekly Workout Plan</p>
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs">Personalized for your level</p>
                       </div>
                     </div>
                     <button
                       onClick={handleGetWorkout}
                       disabled={loadingWorkout}
-                      className="bg-transparent border border-[#333] text-[#555] hover:border-[#E07B39]/50 hover:text-[#E07B39] text-xs px-3 h-7 rounded-lg transition-all disabled:opacity-40"
+                      className="text-xs px-3 h-7 rounded-lg transition-all disabled:opacity-40"
+                      style={{
+                        backgroundColor: 'transparent',
+                        border: '1px solid var(--border)',
+                        color: 'var(--text-muted)',
+                      }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'
+                        e.currentTarget.style.color = '#E07B39'
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = 'var(--border)'
+                        e.currentTarget.style.color = 'var(--text-muted)'
+                      }}
                     >
                       {loadingWorkout ? '...' : 'Regenerate'}
                     </button>
                   </div>
-                  <div className="bg-[#141414] rounded-lg p-4 max-h-96 overflow-y-auto">
+                  <div
+                    className="rounded-lg p-4 max-h-96 overflow-y-auto"
+                    style={{ backgroundColor: 'var(--bg-primary)' }}
+                  >
                     {formatPlan(workoutPlan)}
                   </div>
                 </div>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center anim-scale-in">
-                  <div className="w-16 h-16 bg-[#2a1f18] rounded-full flex items-center justify-center mx-auto mb-4">
+                  <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'var(--accent-bg)' }}>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="1.5">
                       <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>
                   </div>
-                  <p className="text-white text-sm font-medium mb-2">Get Your Workout Plan</p>
-                  <p className="text-[#555] text-xs mb-6 max-w-xs">
+                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium mb-2">Get Your Workout Plan</p>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs mb-6 max-w-xs">
                     AI will create a personalized 7-day workout plan based on your profile, fitness level and sports
                   </p>
                 </div>
@@ -260,40 +285,59 @@ const AiPage = () => {
           {activeTab === 'Nutrition Plan' && (
             <div style={anim(0.3)} className="flex flex-col gap-4 flex-1">
               {nutritionPlan ? (
-                <div className="bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 flex-1">
+                <div
+                  className="rounded-xl p-4 flex-1"
+                  style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                >
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-[#1a2420] rounded-lg flex items-center justify-center">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--green-bg)' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2">
                           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                         </svg>
                       </div>
                       <div>
-                        <p className="text-white text-sm font-medium">Nutrition Plan</p>
-                        <p className="text-[#555] text-xs">Personalized for your goals</p>
+                        <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">Nutrition Plan</p>
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs">Personalized for your goals</p>
                       </div>
                     </div>
                     <button
                       onClick={handleGetNutrition}
                       disabled={loadingNutrition}
-                      className="bg-transparent border border-[#333] text-[#555] hover:border-[#4CAF82]/50 hover:text-[#4CAF82] text-xs px-3 h-7 rounded-lg transition-all disabled:opacity-40"
+                      className="text-xs px-3 h-7 rounded-lg transition-all disabled:opacity-40"
+                      style={{
+                        backgroundColor: 'transparent',
+                        border: '1px solid var(--border)',
+                        color: 'var(--text-muted)',
+                      }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = 'rgba(76,175,130,0.5)'
+                        e.currentTarget.style.color = 'var(--green)'
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = 'var(--border)'
+                        e.currentTarget.style.color = 'var(--text-muted)'
+                      }}
                     >
                       {loadingNutrition ? '...' : 'Regenerate'}
                     </button>
                   </div>
-                  <div className="bg-[#141414] rounded-lg p-4 max-h-96 overflow-y-auto">
+                  <div
+                    className="rounded-lg p-4 max-h-96 overflow-y-auto"
+                    style={{ backgroundColor: 'var(--bg-primary)' }}
+                  >
                     {formatPlan(nutritionPlan)}
                   </div>
                 </div>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center anim-scale-in">
-                  <div className="w-16 h-16 bg-[#1a2420] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="1.5">
+                  <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'var(--green-bg)' }}>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="1.5">
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                     </svg>
                   </div>
-                  <p className="text-white text-sm font-medium mb-2">Get Your Nutrition Plan</p>
-                  <p className="text-[#555] text-xs mb-6 max-w-xs">
+                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium mb-2">Get Your Nutrition Plan</p>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs mb-6 max-w-xs">
                     AI will create a personalized nutrition plan based on your weight, height, goals and activity level
                   </p>
                 </div>
@@ -301,7 +345,8 @@ const AiPage = () => {
               <button
                 onClick={handleGetNutrition}
                 disabled={loadingNutrition}
-                className="w-full h-11 bg-[#4CAF82] hover:bg-[#3d9e6e] text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full h-11 text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                style={{ backgroundColor: 'var(--green)' }}
               >
                 {loadingNutrition ? (
                   <>
@@ -324,16 +369,25 @@ const AiPage = () => {
 
           {/* AI Chat */}
           {activeTab === 'AI Chat' && (
-            <div style={{...anim(0.3), minHeight: '400px'}} className="flex flex-col flex-1">
+            <div style={{ ...anim(0.3), minHeight: '400px' }} className="flex flex-col flex-1">
 
               {/* Messages */}
-              <div className="relative flex-1 bg-[#1c1c1e] border border-[#2a2a2a] rounded-xl p-4 mb-3 overflow-y-auto flex flex-col gap-3" style={{ maxHeight: '400px' }}>
-
-                {/* Clear history button */}
+              <div
+                className="relative flex-1 rounded-xl p-4 mb-3 overflow-y-auto flex flex-col gap-3"
+                style={{
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border)',
+                  maxHeight: '400px',
+                }}
+              >
+                {/* Clear button */}
                 {chatMessages.length > 0 && (
                   <button
                     onClick={handleClearHistory}
-                    className="absolute top-3 right-3 text-[#444] hover:text-[#E05555] text-xs transition-colors flex items-center gap-1"
+                    className="absolute top-3 right-3 text-xs transition-colors flex items-center gap-1"
+                    style={{ color: 'var(--text-dim)' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--red)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-dim)'}
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polyline points="3 6 5 6 21 6"/>
@@ -346,15 +400,18 @@ const AiPage = () => {
 
                 {chatMessages.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
-                    <div className="w-12 h-12 bg-[#2a1f18] rounded-full flex items-center justify-center mx-auto mb-3">
+                    <div
+                      className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
+                      style={{ backgroundColor: 'var(--accent-bg)' }}
+                    >
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="1.5">
                         <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
                         <circle cx="9" cy="14" r="1" fill="#E07B39" stroke="none"/>
                         <circle cx="15" cy="14" r="1" fill="#E07B39" stroke="none"/>
                       </svg>
                     </div>
-                    <p className="text-white text-sm font-medium mb-1">Ask AI Anything</p>
-                    <p className="text-[#444] text-xs max-w-xs">
+                    <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium mb-1">Ask AI Anything</p>
+                    <p style={{ color: 'var(--text-dim)' }} className="text-xs max-w-xs">
                       Ask about training techniques, nutrition, recovery, sport tips and more
                     </p>
                     <div className="flex flex-col gap-2 mt-4 w-full max-w-xs">
@@ -366,7 +423,20 @@ const AiPage = () => {
                         <button
                           key={suggestion}
                           onClick={() => setInput(suggestion)}
-                          className="bg-[#252525] border border-[#333] text-[#666] text-xs px-3 py-2 rounded-lg hover:border-[#E07B39]/50 hover:text-[#aaa] transition-colors text-left"
+                          className="text-xs px-3 py-2 rounded-lg transition-colors text-left"
+                          style={{
+                            backgroundColor: 'var(--bg-input)',
+                            border: '1px solid var(--border)',
+                            color: 'var(--text-muted)',
+                          }}
+                          onMouseEnter={e => {
+                            e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'
+                            e.currentTarget.style.color = 'var(--text-secondary)'
+                          }}
+                          onMouseLeave={e => {
+                            e.currentTarget.style.borderColor = 'var(--border)'
+                            e.currentTarget.style.color = 'var(--text-muted)'
+                          }}
                         >
                           {suggestion}
                         </button>
@@ -382,36 +452,57 @@ const AiPage = () => {
                         style={{ animation: 'fadeUp 0.3s ease both' }}
                       >
                         {msg.role === 'ai' && (
-                          <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
+                          <div
+                            className="w-7 h-7 rounded-full border border-[#E07B39] flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: 'var(--accent-bg)' }}
+                          >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="2">
                               <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
                             </svg>
                           </div>
                         )}
-                        <div className={`max-w-xs px-4 py-2.5 rounded-2xl ${
-                          msg.role === 'user'
-                            ? 'bg-[#E07B39] rounded-br-sm'
-                            : 'bg-[#252525] border border-[#333] rounded-bl-sm'
-                        }`}>
-                          <p className={`text-sm leading-relaxed ${msg.role === 'user' ? 'text-white' : 'text-[#ddd]'}`}>
+                        <div
+                          className="max-w-xs px-4 py-2.5 rounded-2xl"
+                          style={msg.role === 'user' ? {
+                            backgroundColor: '#E07B39',
+                            borderRadius: '16px 16px 4px 16px',
+                          } : {
+                            backgroundColor: 'var(--bg-hover)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '16px 16px 16px 4px',
+                          }}
+                        >
+                          <p
+                            className="text-sm leading-relaxed"
+                            style={{ color: msg.role === 'user' ? 'white' : 'var(--text-secondary)' }}
+                          >
                             {msg.content}
                           </p>
-                          <p className={`text-xs mt-1 text-right ${msg.role === 'user' ? 'text-white/50' : 'text-[#444]'}`}>
+                          <p
+                            className="text-xs mt-1 text-right"
+                            style={{ color: msg.role === 'user' ? 'rgba(255,255,255,0.5)' : 'var(--text-dim)' }}
+                          >
                             {msg.time}
                           </p>
                         </div>
                       </div>
                     ))}
 
-                    {/* Loading indicator */}
+                    {/* Loading dots */}
                     {loadingChat && (
                       <div className="flex items-end gap-2">
-                        <div className="w-7 h-7 rounded-full bg-[#2a1f18] border border-[#E07B39] flex items-center justify-center shrink-0">
+                        <div
+                          className="w-7 h-7 rounded-full border border-[#E07B39] flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: 'var(--accent-bg)' }}
+                        >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="2">
                             <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
                           </svg>
                         </div>
-                        <div className="bg-[#252525] border border-[#333] px-4 py-3 rounded-2xl rounded-bl-sm">
+                        <div
+                          className="px-4 py-3 rounded-2xl rounded-bl-sm"
+                          style={{ backgroundColor: 'var(--bg-hover)', border: '1px solid var(--border)' }}
+                        >
                           <div className="flex gap-1">
                             <div className="w-1.5 h-1.5 bg-[#E07B39] rounded-full animate-bounce" style={{ animationDelay: '0s' }}></div>
                             <div className="w-1.5 h-1.5 bg-[#E07B39] rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
@@ -427,14 +518,20 @@ const AiPage = () => {
 
               {/* Input */}
               <div className="flex gap-3">
-                <div className="flex-1 bg-[#1e1e1e] border border-[#2a2a2a] rounded-xl px-4 h-11 flex items-center focus-within:border-[#E07B39]/50 transition-colors">
+                <div
+                  className="flex-1 rounded-xl px-4 h-11 flex items-center transition-colors"
+                  style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)' }}
+                  onFocus={e => e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'}
+                  onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
+                >
                   <input
                     type="text"
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Ask AI about fitness, nutrition, training..."
-                    className="flex-1 bg-transparent text-white text-sm outline-none placeholder-[#444]"
+                    className="flex-1 bg-transparent text-sm outline-none"
+                    style={{ color: 'var(--text-primary)' }}
                   />
                 </div>
                 <button
