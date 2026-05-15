@@ -175,18 +175,19 @@ const MyProfilePage = () => {
               {/* Edit button */}
               <button
                 onClick={() => setShowEdit(true)}
-                className="absolute top-4 right-4 rounded-lg px-3 py-1.5 text-xs font-medium transition-all hover:scale-105"
+                className="absolute top-4 right-4 rounded-lg px-3 py-1.5 text-xs font-medium transition-all hover:scale-105 shadow-md"
                 style={{
                   backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.5)',
                   border: '1px solid var(--border)',
                   color: 'var(--text-primary)',
                 }}
               >
-                ✎ Edit
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline mr-1.5"/>
+                Edit
               </button>
             </div>
 
-            {/* Avatar — абсолютное позиционирование снизу */}
+            {/* Avatar */}
             <div className="absolute -bottom-16 left-6">
               <label className="cursor-pointer group block">
                 <input
@@ -252,10 +253,26 @@ const MyProfilePage = () => {
             {/* Stats grid */}
             <div style={anim(0.15)} className="grid grid-cols-4 gap-2 mb-5">
               {[
-                { label: 'Age', value: profile?.age || '—', icon: '👤' },
-                { label: 'Weight', value: profile?.weight ? `${profile.weight}kg` : '—', icon: '⚖️' },
-                { label: 'Height', value: profile?.height ? `${profile.height}cm` : '—', icon: '📏' },
-                { label: 'Level', value: profile?.fitness_level?.[0]?.toUpperCase() || '—', icon: '⭐' },
+                { label: 'Age', value: profile?.age || '—', icon: (color) => (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                  </svg>
+                ) },
+                { label: 'Weight', value: profile?.weight ? `${profile.weight}kg` : '—', icon: (color) => (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+                    <circle cx="12" cy="5" r="3"/><path d="M6.5 8a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6a3 3 0 0 0-3-3"/><path d="M9 15v-2m6 2v-2"/>
+                  </svg>
+                ) },
+                { label: 'Height', value: profile?.height ? `${profile.height}cm` : '—', icon: (color) => (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+                    <line x1="12" y1="2" x2="12" y2="22"/><polyline points="18 7 12 2 6 7"/><polyline points="6 17 12 22 18 17"/>
+                  </svg>
+                ) },
+                { label: 'Level', value: profile?.fitness_level?.[0]?.toUpperCase() || '—', icon: (color) => (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+                    <circle cx="12" cy="12" r="1"/><path d="M12 1v6m0 6v4m8-9h-6m0 0h-6m-4 4h20m-4 4h-12"/>
+                  </svg>
+                ) },
               ].map((stat, i) => (
                 <div
                   key={stat.label}
@@ -266,7 +283,9 @@ const MyProfilePage = () => {
                     transitionDelay: `${i * 0.05}s`,
                   }}
                 >
-                  <p className="text-xl mb-1">{stat.icon}</p>
+                  <div className="flex justify-center mb-1">
+                    {stat.icon('#E07B39')}
+                  </div>
                   <p className="text-[#E07B39] text-base font-bold">{stat.value}</p>
                   <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-1">{stat.label}</p>
                 </div>
@@ -276,11 +295,11 @@ const MyProfilePage = () => {
             {/* Stats cards */}
             <div style={anim(0.2)} className="grid grid-cols-2 gap-3 mb-5">
               <div
-                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform"
+                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform shadow-sm"
                 style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
               >
                 <div className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent-bg)' }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#E07B39">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E07B39" strokeWidth="2">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                   </svg>
                 </div>
@@ -291,15 +310,12 @@ const MyProfilePage = () => {
               </div>
 
               <div
-                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform"
+                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform shadow-sm"
                 style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
               >
                 <div className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--green-bg)' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2.5">
-                    <rect x="3" y="4" width="18" height="18" rx="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6"/>
-                    <line x1="8" y1="2" x2="8" y2="6"/>
-                    <line x1="3" y1="10" x2="21" y2="10"/>
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                   </svg>
                 </div>
                 <div>
@@ -315,7 +331,12 @@ const MyProfilePage = () => {
                 style={{ ...anim(0.25), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
                 className="rounded-xl p-4 mb-3"
               >
-                <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-3">🏅 Sports</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--text-muted)' }}>
+                    <circle cx="12" cy="12" r="10"/><circle cx="8" cy="14" r="2"/><path d="M12 6v2m0 4v2"/>
+                  </svg>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold">Sports</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {getSports().map(sport => {
                     const color = SPORT_COLORS[sport.trim()] || getDefaultColor()
@@ -344,7 +365,12 @@ const MyProfilePage = () => {
                 style={{ ...anim(0.3), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
                 className="rounded-xl p-4 mb-3"
               >
-                <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-3">📅 Availability</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--text-muted)' }}>
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold">Availability</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {getDays().map(day => (
                     <span
@@ -370,13 +396,23 @@ const MyProfilePage = () => {
             >
               {profile?.goal && (
                 <>
-                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-2">🎯 Goal</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--text-muted)' }}>
+                      <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                    </svg>
+                    <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold">Goal</p>
+                  </div>
                   <p style={{ color: 'var(--text-secondary)' }} className="text-sm mb-4">{profile.goal}</p>
                 </>
               )}
               {profile?.bio && (
                 <>
-                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-2">✍️ About me</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--text-muted)' }}>
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold">About me</p>
+                  </div>
                   <p style={{ color: 'var(--text-secondary)' }} className="text-sm leading-relaxed">{profile.bio}</p>
                 </>
               )}
@@ -403,8 +439,7 @@ const MyProfilePage = () => {
                   className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
                 </button>
               </div>
@@ -499,7 +534,7 @@ const MyProfilePage = () => {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="w-full h-11 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-bold rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 mt-6"
+                  className="w-full h-11 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-bold rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 mt-6 shadow-md"
                 >
                   {saving ? (
                     <span className="flex items-center justify-center gap-2">
@@ -508,7 +543,7 @@ const MyProfilePage = () => {
                       </svg>
                       Saving...
                     </span>
-                  ) : '✓ Save changes'}
+                  ) : 'Save changes'}
                 </button>
               </div>
             </div>
