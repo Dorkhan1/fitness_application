@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const refresh_token = localStorage.getItem('refresh_token')
       if (refresh_token) {
-        const { logoutUser } = await import('../../../features/auth/api/authApi')
+        const { logoutUser } = await import("@/features/auth/api/authApi");
         await logoutUser(refresh_token)
       }
     } catch (e) {}
