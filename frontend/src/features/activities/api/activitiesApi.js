@@ -32,3 +32,7 @@ export const joinActivity = async (id) => {
   const response = await api.post(`/activities/${id}/join`)
   return response.data
 }
+export const leaveActivity = async (id) => {
+  const response = await api.delete(`/activities/${id}/leave`)
+  return response.data
+}

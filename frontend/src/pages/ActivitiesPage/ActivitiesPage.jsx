@@ -9,6 +9,7 @@ import {
 } from '../../features/activities/api/activitiesApi'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
+import { leaveActivity } from '../../features/activities/api/activitiesApi'
 
 const SPORT_COLORS = {
   tennis: '#E07B39',
@@ -100,6 +101,15 @@ const ActivitiesPage = () => {
       setTimeout(() => setVisible(true), 50)
     }
   }
+  const handleLeave = async (id) => {
+  try {
+    await leaveActivity(id)
+    setActivities(prev => prev.filter(a => a.id !== id))
+  } catch (err) {
+    setError(err.response?.data?.error || 'Error leaving activity')
+    setTimeout(() => setError(''), 3000)
+  }
+}
 
   useEffect(() => {
     fetchActivities(search)
@@ -148,13 +158,13 @@ const ActivitiesPage = () => {
   }
 
   const getJoinButtonState = (activity) => {
-    if (!myId) return { label: 'Join activity', disabled: false, style: 'border' }
-    if (activity.creator_id === myId) return { label: 'Your activity', disabled: true, style: 'yours' }
-    const isJoined = activity.participants?.some(p => p.id === myId)
-    if (isJoined) return { label: 'You joined', disabled: true, style: 'joined' }
-    if (activity.status === 'full') return { label: 'Activity full', disabled: true, style: 'full' }
-    return { label: 'Join activity', disabled: false, style: 'border' }
-  }
+  if (!myId) return { label: 'Join activity', disabled: false, style: 'border' }
+  if (activity.creator_id === myId) return { label: 'Your activity', disabled: true, style: 'yours' }
+  const isJoined = activity.participants?.some(p => p.id === myId)
+  if (isJoined) return { label: 'Leave', disabled: false, style: 'leave' }
+  if (activity.status === 'full') return { label: 'Activity full', disabled: true, style: 'full' }
+  return { label: 'Join activity', disabled: false, style: 'border' }
+}
 
   const getStatusStyle = (status) => {
     if (status === 'open') return {
@@ -179,6 +189,11 @@ const ActivitiesPage = () => {
       backgroundColor: 'transparent',
       border: '1px solid #E07B39',
       color: '#E07B39',
+    }
+    if (style === 'leave') return {
+      backgroundColor: 'rgba(204,51,51,0.1)',
+      border: '1px solid rgba(204,51,51,0.3)',
+      color: 'var(--red)',
     }
     if (style === 'joined') return {
       backgroundColor: 'var(--green-bg)',
@@ -397,7 +412,10 @@ const ActivitiesPage = () => {
                     )}
 
                     <button
-                      onClick={() => joinState.style === 'border' && handleJoin(activity.id)}
+                      onClick={() => {
+                        if (joinState.style === 'border') handleJoin(activity.id)
+                        if (joinState.style === 'leave') handleLeave(activity.id)
+                      }}
                       disabled={joinState.disabled || joining === activity.id}
                       className="w-full h-9 rounded-lg text-sm font-medium transition-all"
                       style={getJoinBtnStyle(joinState.style)}

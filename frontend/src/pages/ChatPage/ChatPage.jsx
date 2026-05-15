@@ -6,6 +6,7 @@ import { getMatches } from '../../features/matching/api/matchingApi'
 import { getUserProfile } from '../../features/profile/api/profileApi'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
+import { getChatHistory } from '../../features/matching/api/matchingApi'
 
 const ChatPage = () => {
   const { token } = useAuth()
@@ -23,6 +24,7 @@ const ChatPage = () => {
   const [visible, setVisible] = useState(false)
   const [showChat, setShowChat] = useState(false)
   const messagesEndRef = useRef(null)
+  const [onlineStatuses, setOnlineStatuses] = useState({})
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -74,6 +76,27 @@ const ChatPage = () => {
     }
     fetchMatches()
   }, [myId])
+  
+useEffect(() => {
+  if (Object.keys(matchProfiles).length === 0) return
+
+  const checkOnline = async () => {
+    const statuses = {}
+    await Promise.all(
+      Object.values(matchProfiles).map(async (profile) => {
+        try {
+          const data = await getUserOnlineStatus(profile.partnerId)
+          statuses[profile.partnerId] = data.online
+        } catch (e) {}
+      })
+    )
+    setOnlineStatuses(statuses)
+  }
+
+  checkOnline()
+  const interval = setInterval(checkOnline, 30000)
+  return () => clearInterval(interval)
+}, [matchProfiles])
 
   useEffect(() => {
     if (matches.length === 0 || Object.keys(matchProfiles).length === 0) return
@@ -107,9 +130,31 @@ const ChatPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages, activeMatch])
 
-  const handleSelectMatch = (match) => {
+  const handleSelectMatch = async (match) => {
     setActiveMatch(match)
     setShowChat(true)
+
+    // Загружаем историю если ещё не загружена
+    if (!chatMessages[match.id]) {
+      try {
+        const profile = matchProfiles[match.id]
+        if (!profile) return
+        const data = await getChatHistory(profile.partnerId)
+        const history = (data.messages || []).map(msg => ({
+          id: msg.id,
+          content: msg.content,
+          incoming: msg.sender_id !== myId,
+          sender_id: msg.sender_id,
+          time: new Date(msg.created_at).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        }))
+        setChatMessages(prev => ({ ...prev, [match.id]: history }))
+      } catch (e) {
+        console.error(e)
+      }
+    }
   }
 
   const handleBack = () => {
@@ -226,22 +271,28 @@ const ChatPage = () => {
                         if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'
                       }}
                     >
-                      <div
-                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all"
-                        style={{
-                          backgroundColor: 'var(--accent-bg)',
-                          border: `1.5px solid ${isActive ? '#E07B39' : 'rgba(224,123,57,0.4)'}`,
-                          transform: isActive ? 'scale(1.1)' : 'scale(1)',
-                        }}
-                      >
-                        {profile?.avatar_url ? (
+                     <div className="relative">
+                       <div
+                         className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                         style={{ backgroundColor: 'var(--accent-bg)', border: `1.5px solid ${isActive ? '#E07B39' : 'rgba(224,123,57,0.4)'}` }}
+  >
+                          {profile?.avatar_url ? (
                           <img src={profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full"/>
-                        ) : (
-                          <span className="text-[#E07B39] text-sm font-medium">
-                            {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
-                          </span>
-                        )}
-                      </div>
+                          ) : (
+                           <span className="text-[#E07B39] text-sm font-medium">
+                             {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
+                           </span>
+                         )}
+                       </div>
+                       {/* Онлайн точка */}
+                       {onlineStatuses[profile?.partnerId] && (
+                         <div
+                           className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#4CAF82]"
+                           style={{ border: '2px solid var(--bg-secondary)' }}
+                         />
+                       )}
+                     </div>
+                      
                       <div className="flex-1 min-w-0">
                         <p
                           className="text-sm font-medium truncate transition-colors"

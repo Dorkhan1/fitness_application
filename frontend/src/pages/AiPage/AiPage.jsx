@@ -33,20 +33,22 @@ const AiPage = () => {
   }, [chatMessages])
 
   const handleGetWorkout = async () => {
-    setLoadingWorkout(true)
-    try {
-      const data = await getWorkoutPlan()
-      setWorkoutPlan(data.plan)
-    } catch (err) {
-      if (err.response?.data?.error?.includes('profile')) {
-        setWorkoutPlan('⚠️ Please create your profile first to get a personalized plan.')
-      } else {
-        setWorkoutPlan('Error generating plan. Please try again.')
-      }
-    } finally {
-      setLoadingWorkout(false)
+  setLoadingWorkout(true)
+  try {
+    const data = await getWorkoutPlan()
+    setWorkoutPlan(data.plan)
+  } catch (err) {
+    if (err.response?.status === 429) {
+      setWorkoutPlan('⏳ Too many requests. Please wait a few minutes before trying again.')
+    } else if (err.response?.data?.error?.includes('profile')) {
+      setWorkoutPlan('⚠️ Please create your profile first to get a personalized plan.')
+    } else {
+      setWorkoutPlan('Error generating plan. Please try again.')
     }
+  } finally {
+    setLoadingWorkout(false)
   }
+}
 
   const handleGetNutrition = async () => {
     setLoadingNutrition(true)

@@ -12,6 +12,7 @@ import { getUserProfile } from '../../features/profile/api/profileApi'
 import SwipeCard from '../../widgets/PartnerCard/SwipeCard'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
+import { searchUsers } from '../../features/profile/api/searchApi'
 
 const LEVELS = ['all', 'beginner', 'intermediate', 'advanced']
 
@@ -24,9 +25,13 @@ const HomePage = () => {
   const [matchProfiles, setMatchProfiles] = useState({})
   const [showMatch, setShowMatch] = useState(null)
   const [showFilters, setShowFilters] = useState(false)
-  const [filters, setFilters] = useState({ sport: '', level: 'all', name: '' })
-  const [appliedFilters, setAppliedFilters] = useState({ sport: '', level: 'all', name: '' })
+  const [filters, setFilters] = useState({ sport: '', level: 'all', name: '', gender: 'all', minAge: '', maxAge: '' })
+  const [appliedFilters, setAppliedFilters] = useState({ sport: '', level: 'all', name: '', gender: 'all', minAge: '', maxAge: '' })
   const [myId, setMyId] = useState(null)
+  const [showSearch, setShowSearch] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [searchLoading, setSearchLoading] = useState(false)
 
   const { logout, user } = useAuth()
   const navigate = useNavigate()
@@ -60,6 +65,9 @@ const HomePage = () => {
           sport: f.sport,
           level: f.level === 'all' ? '' : f.level,
           name: f.name,
+          gender: f.gender === 'all' ? '' : f.gender,
+          minAge: f.minAge,
+          maxAge: f.maxAge,
         }),
         getMatches(),
       ])
@@ -140,11 +148,28 @@ const HomePage = () => {
   }
 
   const resetFilters = () => {
-    const reset = { sport: '', level: 'all', name: '' }
+    const reset = { sport: '', level: 'all', name: '', gender: 'all', minAge: '', maxAge: '' }
     setFilters(reset)
     setAppliedFilters(reset)
     setShowFilters(false)
     fetchSuggestions(reset)
+  }
+
+  const handleSearch = async (query) => {
+    setSearchQuery(query)
+    if (query.length < 1) {
+      setSearchResults([])
+      return
+    }
+    setSearchLoading(true)
+    try {
+      const data = await searchUsers(query)
+      setSearchResults(data.profiles || [])
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setSearchLoading(false)
+    }
   }
 
   const getInitials = (first, last) =>
@@ -152,7 +177,7 @@ const HomePage = () => {
 
   const current = suggestions[currentIndex]
   const next = suggestions[currentIndex + 1]
-  const hasActiveFilters = appliedFilters.sport || appliedFilters.level !== 'all' || appliedFilters.name
+  const hasActiveFilters = appliedFilters.sport || appliedFilters.level !== 'all' || appliedFilters.name || appliedFilters.gender !== 'all' || appliedFilters.minAge || appliedFilters.maxAge
 
   return (
     <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
@@ -163,13 +188,7 @@ const HomePage = () => {
 
         {/* Matches strip */}
         {matches.length > 0 && (
-          <div
-            className="px-5 py-3"
-            style={{
-              borderBottom: '1px solid var(--border)',
-              backgroundColor: 'var(--bg-secondary)',
-            }}
-          >
+          <div className="px-5 py-3" style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-secondary)' }}>
             <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider mb-2">
               Your matches · {matches.length}
             </p>
@@ -200,10 +219,7 @@ const HomePage = () => {
                           {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
                         </span>
                       )}
-                      <div
-                        className="absolute bottom-0 right-0 w-3 h-3 bg-[#4CAF82] rounded-full border-2"
-                        style={{ borderColor: 'var(--bg-secondary)' }}
-                      ></div>
+                      <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#4CAF82] rounded-full border-2" style={{ borderColor: 'var(--bg-secondary)' }}></div>
                     </button>
                     <span style={{ color: 'var(--text-muted)' }} className="text-xs">
                       {profile?.first_name || '...'}
@@ -226,21 +242,37 @@ const HomePage = () => {
             <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider">
               Partners · Astana
             </p>
-            <button
-              onClick={() => setShowFilters(true)}
-              className="flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-all hover:scale-105"
-              style={{
-                borderColor: hasActiveFilters ? '#E07B39' : 'var(--border)',
-                color: hasActiveFilters ? '#E07B39' : 'var(--text-muted)',
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="4" y1="6" x2="20" y2="6"/>
-                <line x1="8" y1="12" x2="16" y2="12"/>
-                <line x1="12" y1="18" x2="12" y2="18" strokeLinecap="round"/>
-              </svg>
-              Filters {hasActiveFilters ? '·' : ''}
-            </button>
+            <div className="flex items-center gap-2">
+              {/* Search button */}
+              <button
+                onClick={() => setShowSearch(true)}
+                className="flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-all hover:scale-105"
+                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Search
+              </button>
+
+              {/* Filters button */}
+              <button
+                onClick={() => setShowFilters(true)}
+                className="flex items-center gap-1.5 text-xs px-3 h-7 rounded-full border transition-all hover:scale-105"
+                style={{
+                  borderColor: hasActiveFilters ? '#E07B39' : 'var(--border)',
+                  color: hasActiveFilters ? '#E07B39' : 'var(--text-muted)',
+                }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="4" y1="6" x2="20" y2="6"/>
+                  <line x1="8" y1="12" x2="16" y2="12"/>
+                  <line x1="12" y1="18" x2="12" y2="18" strokeLinecap="round"/>
+                </svg>
+                Filters {hasActiveFilters ? '·' : ''}
+              </button>
+            </div>
           </div>
 
           {loading ? (
@@ -250,10 +282,7 @@ const HomePage = () => {
             </div>
           ) : !current ? (
             <div className="text-center relative z-10" style={{ animation: 'fadeUp 0.5s ease both' }}>
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ backgroundColor: 'var(--bg-card)' }}
-              >
+              <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'var(--bg-card)' }}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                   <circle cx="9" cy="7" r="4"/>
@@ -280,12 +309,7 @@ const HomePage = () => {
                 {next && (
                   <div
                     className="absolute inset-0 rounded-2xl"
-                    style={{
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      transform: 'scale(0.95) translateY(10px)',
-                      zIndex: 0,
-                    }}
+                    style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)', transform: 'scale(0.95) translateY(10px)', zIndex: 0 }}
                   />
                 )}
                 <div
@@ -313,10 +337,7 @@ const HomePage = () => {
               </div>
 
               {/* Buttons */}
-              <div
-                className="flex items-center gap-5 relative z-10"
-                style={{ animation: 'fadeUp 0.5s ease 0.2s both' }}
-              >
+              <div className="flex items-center gap-5 relative z-10" style={{ animation: 'fadeUp 0.5s ease 0.2s both' }}>
                 <button
                   onClick={handleSwipeLeft}
                   className="w-14 h-14 rounded-full flex items-center justify-center hover:border-red-500/50 hover:bg-red-500/10 hover:scale-110 transition-all"
@@ -351,11 +372,121 @@ const HomePage = () => {
           )}
         </div>
 
-        {/* Filters modal */}
+        {/* ✅ Search modal */}
+        {showSearch && (
+          <div
+            className="fixed inset-0 flex items-end justify-center z-50 anim-fade-in"
+            style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+          >
+            <div
+              className="rounded-t-2xl w-full max-w-md p-6 anim-slide-up"
+              style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h2 style={{ color: 'var(--text-primary)' }} className="text-base font-medium">Search Partners</h2>
+                <button
+                  onClick={() => { setShowSearch(false); setSearchQuery(''); setSearchResults([]) }}
+                  style={{ color: 'var(--text-muted)' }}
+                  className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+
+              {/* Search input */}
+              <div
+                className="rounded-lg px-4 h-11 flex items-center gap-3 mb-4"
+                style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)' }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => handleSearch(e.target.value)}
+                  placeholder="Search by name..."
+                  autoFocus
+                  className="flex-1 bg-transparent text-sm outline-none"
+                  style={{ color: 'var(--text-primary)' }}
+                />
+                {searchQuery && (
+                  <button onClick={() => { setSearchQuery(''); setSearchResults([]) }} style={{ color: 'var(--text-dim)' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+              {/* Results */}
+              <div className="max-h-64 overflow-y-auto flex flex-col gap-2">
+                {searchLoading ? (
+                  <div className="flex justify-center py-6">
+                    <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                ) : searchQuery.length > 0 && searchResults.length === 0 ? (
+                  <div className="text-center py-6">
+                    <p style={{ color: 'var(--text-muted)' }} className="text-sm">No users found</p>
+                  </div>
+                ) : searchQuery.length === 0 ? (
+                  <div className="text-center py-6">
+                    <p style={{ color: 'var(--text-dim)' }} className="text-xs">Type at least 1 character to search</p>
+                  </div>
+                ) : (
+                  searchResults.map(profile => (
+                    <button
+                      key={profile.user_id}
+                      onClick={() => {
+                        navigate(`/profile/${profile.user_id}`)
+                        setShowSearch(false)
+                        setSearchQuery('')
+                        setSearchResults([])
+                      }}
+                      className="flex items-center gap-3 p-3 rounded-xl transition-all text-left hover:scale-[1.01]"
+                      style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)' }}
+                    >
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: 'var(--accent-bg)', border: '1.5px solid #E07B39' }}
+                      >
+                        {profile.avatar_url ? (
+                          <img src={profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full"/>
+                        ) : (
+                          <span className="text-[#E07B39] text-sm font-medium">
+                            {profile.first_name?.[0]}{profile.last_name?.[0]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium truncate">
+                          {profile.first_name} {profile.last_name}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5">
+                          {profile.city} · {profile.fitness_level}
+                        </p>
+                      </div>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="2">
+                        <path d="M9 18l6-6-6-6"/>
+                      </svg>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ✅ Filters modal — обновлён с gender и age */}
         {showFilters && (
           <div className="fixed inset-0 flex items-end justify-center z-50 anim-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
             <div
-              className="rounded-t-2xl w-full max-w-md p-6 anim-slide-up"
+              className="rounded-t-2xl w-full max-w-md p-6 anim-slide-up max-h-[90vh] overflow-y-auto"
               style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
             >
               <div className="flex items-center justify-between mb-6">
@@ -363,7 +494,7 @@ const HomePage = () => {
                 <button
                   onClick={() => setShowFilters(false)}
                   style={{ color: 'var(--text-muted)' }}
-                  className="hover:text-[#E07B39] transition-colors hover:rotate-90 duration-200"
+                  className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18"/>
@@ -380,12 +511,8 @@ const HomePage = () => {
                   value={filters.name}
                   onChange={e => setFilters({...filters, name: e.target.value})}
                   placeholder="Search by name..."
-                  className="w-full rounded-lg px-4 h-10 text-sm outline-none transition-colors"
-                  style={{
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-primary)',
-                  }}
+                  className="w-full rounded-lg px-4 h-10 text-sm outline-none"
+                  style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
                 />
               </div>
 
@@ -397,17 +524,34 @@ const HomePage = () => {
                   value={filters.sport}
                   onChange={e => setFilters({...filters, sport: e.target.value})}
                   placeholder="tennis, running, football..."
-                  className="w-full rounded-lg px-4 h-10 text-sm outline-none transition-colors"
-                  style={{
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-primary)',
-                  }}
+                  className="w-full rounded-lg px-4 h-10 text-sm outline-none"
+                  style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
                 />
               </div>
 
-              {/* Level */}
-              <div className="mb-6">
+              {/* ✅ Gender */}
+              <div className="mb-5">
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">Gender</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['all', 'male', 'female'].map(g => (
+                    <button
+                      key={g}
+                      onClick={() => setFilters({...filters, gender: g})}
+                      className="h-9 rounded-lg text-xs font-medium capitalize transition-all hover:scale-105"
+                      style={{
+                        backgroundColor: filters.gender === g ? '#E07B39' : 'var(--bg-input)',
+                        border: `1px solid ${filters.gender === g ? '#E07B39' : 'var(--border)'}`,
+                        color: filters.gender === g ? 'white' : 'var(--text-muted)',
+                      }}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fitness level */}
+              <div className="mb-5">
                 <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">Fitness level</label>
                 <div className="grid grid-cols-4 gap-2">
                   {LEVELS.map(level => (
@@ -427,15 +571,34 @@ const HomePage = () => {
                 </div>
               </div>
 
+              {/* ✅ Age range */}
+              <div className="mb-6">
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Age range</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="number"
+                    value={filters.minAge}
+                    onChange={e => setFilters({...filters, minAge: e.target.value})}
+                    placeholder="Min age"
+                    className="rounded-lg px-4 h-10 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                  />
+                  <input
+                    type="number"
+                    value={filters.maxAge}
+                    onChange={e => setFilters({...filters, maxAge: e.target.value})}
+                    placeholder="Max age"
+                    className="rounded-lg px-4 h-10 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+              </div>
+
               <div className="flex gap-3">
                 <button
                   onClick={resetFilters}
                   className="flex-1 h-10 text-sm rounded-lg transition-colors"
-                  style={{
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-muted)',
-                  }}
+                  style={{ backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
                 >
                   Reset
                 </button>
@@ -470,11 +633,7 @@ const HomePage = () => {
                 <button
                   onClick={() => setShowMatch(null)}
                   className="flex-1 h-10 text-sm rounded-lg transition-colors"
-                  style={{
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-muted)',
-                  }}
+                  style={{ backgroundColor: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
                 >
                   Keep swiping
                 </button>
