@@ -68,6 +68,10 @@ const Navbar = ({ activePage }) => {
     setNotifications(prev => prev.map(n => ({...n, is_read: true})))
   }
 
+  const handleLogout = async () => {
+    await logout()
+  }
+
   const getNotifIcon = (type) => {
     if (type === 'match') return '🎉'
     if (type === 'message') return '💬'
@@ -103,6 +107,7 @@ const Navbar = ({ activePage }) => {
   return (
     <div
       className="navbar px-6 h-14 flex items-center justify-between shrink-0 relative z-20 anim-fade-down"
+      style={{ backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)' }}
     >
       {/* Logo */}
       <div
@@ -275,7 +280,7 @@ const Navbar = ({ activePage }) => {
 
         {/* Logout */}
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="text-[#E05555] text-xs px-3 h-7 rounded-lg border border-[#E05555]/30 hover:bg-[#E05555]/10 transition-colors"
         >
           Logout
