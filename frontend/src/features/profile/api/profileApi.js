@@ -21,3 +21,7 @@ export const uploadAvatar = async (file) => {
   })
   return response.data
 }
+export const updateProfile = async (data) => {
+  const response = await api.put('/profile', data)
+  return response.data
+}
