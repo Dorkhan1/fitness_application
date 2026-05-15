@@ -126,7 +126,7 @@ const Navbar = ({ activePage }) => {
           className="flex items-center gap-3 cursor-pointer group"
           onClick={() => navigate('/')}
         >
-          <div className="w-8 h-8 bg-gradient-to-br from-[#E07B39] to-[#c96d2e] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+          <div className="w-8 h-8 bg-linear-to-br from-[#E07B39] to-[#c96d2e] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="white" strokeWidth="2">
               <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
