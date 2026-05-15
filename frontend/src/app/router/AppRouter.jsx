@@ -9,6 +9,7 @@ import ChatPage from '../../pages/ChatPage/ChatPage'
 import ProfileSetupPage from '../../pages/ProfileSetupPage/ProfileSetupPage'
 import MyProfilePage from '../../pages/MyProfilePage/MyProfilePage'
 import AiPage from '../../pages/AiPage/AiPage'
+import FriendsPage from '../../pages/FriendsPage/Friendspage'
 
 const PrivateRoute = ({ children }) => {
   const { token, loading } = useAuth()
@@ -42,6 +43,7 @@ const AppRouter = () => {
         <Route path="/profile/:userId" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
         <Route path="/activities" element={<PrivateRoute><ActivitiesPage /></PrivateRoute>} />
         <Route path="/chat" element={<PrivateRoute><ChatPage /></PrivateRoute>} />
+        <Route path="/friends" element={<PrivateRoute><FriendsPage /></PrivateRoute>} />
         <Route path="/ai" element={<PrivateRoute><AiPage /></PrivateRoute>} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
