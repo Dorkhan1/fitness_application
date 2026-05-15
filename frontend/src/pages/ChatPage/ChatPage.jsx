@@ -2,11 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { useWebSocket } from '../../shared/hooks/useWebSocket'
-import { getMatches } from '../../features/matching/api/matchingApi'
-import { getUserProfile } from '../../features/profile/api/profileApi'
+import { getMatches, getChatHistory } from '../../features/matching/api/matchingApi'
+import { getUserProfile, getUserOnlineStatus } from '../../features/profile/api/profileApi' // ИСПРАВЛЕНО: Добавлен импорт getUserOnlineStatus
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
-import { getChatHistory } from '../../features/matching/api/matchingApi'
 
 const ChatPage = () => {
   const { token } = useAuth()
@@ -77,26 +76,26 @@ const ChatPage = () => {
     fetchMatches()
   }, [myId])
   
-useEffect(() => {
-  if (Object.keys(matchProfiles).length === 0) return
+  useEffect(() => {
+    if (Object.keys(matchProfiles).length === 0) return
 
-  const checkOnline = async () => {
-    const statuses = {}
-    await Promise.all(
-      Object.values(matchProfiles).map(async (profile) => {
-        try {
-          const data = await getUserOnlineStatus(profile.partnerId)
-          statuses[profile.partnerId] = data.online
-        } catch (e) {}
-      })
-    )
-    setOnlineStatuses(statuses)
-  }
+    const checkOnline = async () => {
+      const statuses = {}
+      await Promise.all(
+        Object.values(matchProfiles).map(async (profile) => {
+          try {
+            const data = await getUserOnlineStatus(profile.partnerId)
+            statuses[profile.partnerId] = data.online
+          } catch (e) {}
+        })
+      )
+      setOnlineStatuses(statuses)
+    }
 
-  checkOnline()
-  const interval = setInterval(checkOnline, 30000)
-  return () => clearInterval(interval)
-}, [matchProfiles])
+    checkOnline()
+    const interval = setInterval(checkOnline, 30000)
+    return () => clearInterval(interval)
+  }, [matchProfiles])
 
   useEffect(() => {
     if (matches.length === 0 || Object.keys(matchProfiles).length === 0) return
@@ -134,7 +133,6 @@ useEffect(() => {
     setActiveMatch(match)
     setShowChat(true)
 
-    // Загружаем историю если ещё не загружена
     if (!chatMessages[match.id]) {
       try {
         const profile = matchProfiles[match.id]
@@ -213,7 +211,6 @@ useEffect(() => {
               transition: 'opacity 0.4s ease, transform 0.4s ease',
             }}
           >
-            {/* Sidebar header */}
             <div className="p-4" style={{ borderBottom: '1px solid var(--border)' }}>
               <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">Messages</p>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5">{matches.length} matches</p>
@@ -275,7 +272,7 @@ useEffect(() => {
                        <div
                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                          style={{ backgroundColor: 'var(--accent-bg)', border: `1.5px solid ${isActive ? '#E07B39' : 'rgba(224,123,57,0.4)'}` }}
-  >
+                       >
                           {profile?.avatar_url ? (
                           <img src={profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full"/>
                           ) : (
@@ -284,7 +281,6 @@ useEffect(() => {
                            </span>
                          )}
                        </div>
-                       {/* Онлайн точка */}
                        {onlineStatuses[profile?.partnerId] && (
                          <div
                            className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#4CAF82]"
@@ -326,13 +322,10 @@ useEffect(() => {
                     backgroundColor: 'var(--bg-secondary)',
                   }}
                 >
-                  {/* Back button mobile */}
                   <button
                     onClick={handleBack}
                     className="md:hidden mr-1 transition-colors hover:scale-110"
                     style={{ color: 'var(--text-muted)' }}
-                    onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
-                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M19 12H5M12 5l-7 7 7 7"/>
@@ -370,8 +363,6 @@ useEffect(() => {
                     onClick={() => navigate(`/profile/${activeProfile.partnerId}`)}
                     className="ml-auto hover:scale-110 transition-all"
                     style={{ color: 'var(--text-muted)' }}
-                    onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
-                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>

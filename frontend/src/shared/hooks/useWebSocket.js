@@ -1,68 +1,65 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
-
-const WS_URL = import.meta.env.VITE_API_URL?.replace('https', 'wss').replace('/api/v1', '') || 'wss://fitnessapplication-production.up.railway.app'
+import { useEffect, useRef, useState } from 'react'
 
 export const useWebSocket = (token) => {
   const ws = useRef(null)
   const [connected, setConnected] = useState(false)
   const [messages, setMessages] = useState([])
-  const reconnectTimeout = useRef(null)
 
-  const connect = useCallback(() => {
+  useEffect(() => {
     if (!token) return
-    if (ws.current?.readyState === WebSocket.OPEN) return
 
-    ws.current = new WebSocket(`${WS_URL}/api/v1/ws/chat?token=${token}`)
+    const WS_URL = 'wss://fitnessapplication-production.up.railway.app'
+    const wsUrl = `${WS_URL}/api/v1/ws/chat?token=${token}`
+
+    ws.current = new WebSocket(wsUrl)
 
     ws.current.onopen = () => {
+      console.log('WebSocket connected')
       setConnected(true)
-      console.log('WebSocket connected!')
-      if (reconnectTimeout.current) {
-        clearTimeout(reconnectTimeout.current)
-      }
     }
 
     ws.current.onmessage = (event) => {
-      const data = JSON.parse(event.data)
-      setMessages(prev => [...prev, {
-        id: Date.now(),
-        sender_id: data.sender_id,
-        receiver_id: data.receiver_id,
-        content: data.content,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        incoming: true,
-      }])
+      try {
+        const data = JSON.parse(event.data)
+        console.log('WS message:', data)
+        setMessages(prev => [...prev, {
+          id: data.id || Date.now(),
+          sender_id: data.sender_id,
+          receiver_id: data.receiver_id,
+          content: data.content,
+          incoming: true,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }])
+      } catch (e) {
+        console.error('Parse error:', e)
+      }
+    }
+
+    ws.current.onerror = (error) => {
+      console.error('WebSocket error:', error)
+      setConnected(false)
     }
 
     ws.current.onclose = () => {
+      console.log('WebSocket disconnected')
       setConnected(false)
-      // Переподключение через 3 секунды
-      reconnectTimeout.current = setTimeout(() => {
-        connect()
-      }, 3000)
     }
 
-    ws.current.onerror = () => {
-      setConnected(false)
-      ws.current?.close()
+    return () => {
+      if (ws.current) ws.current.close()
     }
   }, [token])
 
-  useEffect(() => {
-    connect()
-    return () => {
-      clearTimeout(reconnectTimeout.current)
-      ws.current?.close()
+  const sendMessage = (receiverId, content) => {
+    if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+      ws.current.send(JSON.stringify({
+        receiver_id: receiverId,
+        content: content,
+      }))
+    } else {
+      console.warn('WebSocket not connected')
     }
-  }, [connect])
+  }
 
-  const sendMessage = useCallback((receiverId, content) => {
-    if (!ws.current || ws.current.readyState !== WebSocket.OPEN) return
-    ws.current.send(JSON.stringify({
-      receiver_id: receiverId,
-      content,
-    }))
-  }, [])
-
-  return { connected, messages, sendMessage, setMessages }
+  return { connected, messages, sendMessage }
 }
