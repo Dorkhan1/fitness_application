@@ -14,6 +14,7 @@ const ChatPage = () => {
   const { connected, messages: wsMessages, sendMessage } = useWebSocket(token)
   
   const [matches, setMatches] = useState([])
+  const [matchProfiles, setMatchProfiles] = useState({}) // Кэш профилей
   const [activeMatch, setActiveMatch] = useState(null)
   const [chatMessages, setChatMessages] = useState([])
   const [messageInput, setMessageInput] = useState('')
@@ -32,13 +33,28 @@ const ChatPage = () => {
     }
   }, [token])
 
-  // Загружаем матчи
+  // Загружаем матчи и профили
   const fetchMatches = async () => {
     setLoading(true)
     try {
       const data = await getMatches()
       const matchList = data.matches || []
       setMatches(matchList)
+
+      // Загружаем профили партнёров
+      const profiles = {}
+      await Promise.all(matchList.map(async (match) => {
+        const partnerId = match.sender_id === myId
+          ? match.receiver_id
+          : match.sender_id
+        try {
+          const profile = await getUserProfile(partnerId)
+          profiles[partnerId] = profile
+        } catch (e) {
+          console.error('Error loading profile:', e)
+        }
+      }))
+      setMatchProfiles(profiles)
 
       // Если в URL есть userId — открываем тот чат
       const userIdParam = searchParams.get('userId')
@@ -180,13 +196,14 @@ const ChatPage = () => {
             ) : (
               matches.map(match => {
                 const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
+                const profile = matchProfiles[partnerId]
                 const isActive = activeMatch?.id === match.id
 
                 return (
                   <button
                     key={match.id}
                     onClick={() => handleSelectMatch(match)}
-                    className="w-full p-3 text-left border-b transition-colors"
+                    className="w-full p-3 text-left border-b transition-colors hover:opacity-80"
                     style={{
                       borderColor: 'var(--border)',
                       backgroundColor: isActive ? 'var(--bg-input)' : 'transparent',
@@ -197,17 +214,20 @@ const ChatPage = () => {
                         className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                         style={{ backgroundColor: 'var(--accent-bg)', border: '1.5px solid #E07B39' }}
                       >
-                        {/* TODO: загрузить avatar профиля */}
-                        <span className="text-[#E07B39] text-xs font-medium">
-                          {getInitials('User', partnerId)}
-                        </span>
+                        {profile?.avatar_url ? (
+                          <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
+                        ) : (
+                          <span className="text-[#E07B39] text-xs font-medium">
+                            {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
+                          </span>
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium truncate">
-                          User {partnerId}
+                          {profile ? `${profile.first_name} ${profile.last_name}` : 'Loading...'}
                         </p>
                         <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
-                          {/* TODO: последнее сообщение */}
+                          {profile?.city || 'City unknown'}
                         </p>
                       </div>
                     </div>
@@ -229,13 +249,37 @@ const ChatPage = () => {
               className="p-4 flex items-center justify-between border-b"
               style={{ borderColor: 'var(--border)' }}
             >
-              <div>
-                <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
-                  User {activeMatch.partnerId}
-                </p>
-                <p style={{ color: connected ? 'var(--green)' : 'var(--text-muted)' }} className="text-xs">
-                  {connected ? '🟢 Online' : '🔴 Offline'}
-                </p>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center"
+                  style={{ backgroundColor: 'var(--accent-bg)', border: '1.5px solid #E07B39' }}
+                >
+                  {matchProfiles[activeMatch.partnerId]?.avatar_url ? (
+                    <img 
+                      src={matchProfiles[activeMatch.partnerId].avatar_url} 
+                      alt="avatar" 
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    <span className="text-[#E07B39] text-xs font-medium">
+                      {matchProfiles[activeMatch.partnerId] ? 
+                        getInitials(matchProfiles[activeMatch.partnerId].first_name, matchProfiles[activeMatch.partnerId].last_name) 
+                        : '?'
+                      }
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
+                    {matchProfiles[activeMatch.partnerId] ? 
+                      `${matchProfiles[activeMatch.partnerId].first_name} ${matchProfiles[activeMatch.partnerId].last_name}`
+                      : 'User'
+                    }
+                  </p>
+                  <p style={{ color: connected ? 'var(--green)' : 'var(--text-muted)' }} className="text-xs">
+                    {connected ? '🟢 Online' : '🔴 Offline'}
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setActiveMatch(null)}
@@ -274,8 +318,8 @@ const ChatPage = () => {
                         color: msg.incoming ? 'var(--text-primary)' : 'white',
                       }}
                     >
-                      <p className="text-sm break-words">{msg.content}</p>
-                      <p className={`text-xs mt-1 ${msg.incoming ? 'text-[var(--text-muted)]' : 'text-white/70'}`}>
+                      <p className="text-sm wrap-break-word">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${msg.incoming ? 'text-(--text-muted)' : 'text-white/70'}`}>
                         {msg.time}
                       </p>
                     </div>
