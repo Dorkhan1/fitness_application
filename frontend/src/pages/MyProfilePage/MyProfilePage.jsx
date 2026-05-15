@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../../shared/context/ThemeContext'
-import { getMyProfile } from '../../features/profile/api/profileApi'
+import { getMyProfile, uploadAvatar } from '../../features/profile/api/profileApi'
 import { getMatches } from '../../features/matching/api/matchingApi'
 import { getMyActivities } from '../../features/activities/api/activitiesApi'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
-import { uploadAvatar } from '../../features/profile/api/profileApi'
 
 const SPORT_COLORS = {
   tennis:     { bg: 'var(--accent-bg)',     border: 'rgba(224,123,57,0.3)',  text: '#E07B39', dot: '#E07B39' },
@@ -98,23 +97,25 @@ const MyProfilePage = () => {
       setSaving(false)
     }
   }
+
   const handleAvatarUpload = async (e) => {
-  const file = e.target.files[0]
-  if (!file) return
-  if (file.size > 5 * 1024 * 1024) {
-    alert('File too large. Max 5MB.')
-    return
+    const file = e.target.files[0]
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File too large. Max 5MB.')
+      return
+    }
+    setUploadingAvatar(true)
+    try {
+      const data = await uploadAvatar(file)
+      setProfile(prev => ({ ...prev, avatar_url: data.avatar_url }))
+    } catch (err) {
+      console.error(err)
+      alert('Error uploading avatar')
+    } finally {
+      setUploadingAvatar(false)
+    }
   }
-  setUploadingAvatar(true)
-  try {
-    const data = await uploadAvatar(file)
-    setProfile(prev => ({ ...prev, avatar_url: data.avatar_url }))
-  } catch (err) {
-    console.error(err)  
-  } finally {
-    setUploadingAvatar(false)
-  }
-}
 
   const getInitials = (first, last) =>
     `${first?.[0] || ''}${last?.[0] || ''}`.toUpperCase()
@@ -191,46 +192,46 @@ const MyProfilePage = () => {
               Edit profile
             </button>
 
-           {/* Avatar с кнопкой загрузки */}
-<div className="absolute -bottom-9 left-6">
-  <label className="cursor-pointer group">
-    <input
-      type="file"
-      accept="image/*"
-      className="hidden"
-      onChange={handleAvatarUpload}
-    />
-    <div
-      className="rounded-full flex items-center justify-center relative"
-      style={{
-        width: '72px',
-        height: '72px',
-        backgroundColor: 'var(--accent-bg)',
-        border: `3px solid var(--bg-primary)`,
-        boxShadow: '0 0 0 3px #E07B39',
-        transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        transform: visible ? 'scale(1)' : 'scale(0.3)',
-      }}
-    >
-      {uploadingAvatar ? (
-        <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
-      ) : profile?.avatar_url ? (
-        <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
-      ) : (
-        <span className="text-[#E07B39] text-2xl font-medium">
-          {getInitials(profile?.first_name, profile?.last_name)}
-        </span>
-      )}
-      {/* Hover overlay */}
-      <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-          <circle cx="12" cy="13" r="4"/>
-        </svg>
-      </div>
-    </div>
-  </label>
-</div>
+            {/* Avatar с кнопкой загрузки */}
+            <div className="absolute -bottom-9 left-6">
+              <label className="cursor-pointer group">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+                <div
+                  className="rounded-full flex items-center justify-center relative group/avatar"
+                  style={{
+                    width: '72px',
+                    height: '72px',
+                    backgroundColor: 'var(--accent-bg)',
+                    border: `3px solid var(--bg-primary)`,
+                    boxShadow: '0 0 0 3px #E07B39',
+                    transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    transform: visible ? 'scale(1)' : 'scale(0.3)',
+                  }}
+                >
+                  {uploadingAvatar ? (
+                    <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+                  ) : profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
+                  ) : (
+                    <span className="text-[#E07B39] text-2xl font-medium">
+                      {getInitials(profile?.first_name, profile?.last_name)}
+                    </span>
+                  )}
+                  {/* Hover overlay */}
+                  <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                  </div>
+                </div>
+              </label>
+            </div>
           </div>
 
           {/* Content */}
@@ -514,4 +515,4 @@ const MyProfilePage = () => {
   )
 }
 
-export default MyProfilePage
+export default MyProfilePage;

@@ -28,7 +28,7 @@ const ProfileSetupPage = () => {
     first_name: '',
     last_name: '',
     age: '',
-    gender: 'male',
+    gender: '', // Изменено на пустую строку для корректной работы HTML5 валидации (required)
     city: '',
     bio: '',
     fitness_level: 'beginner',
@@ -130,7 +130,7 @@ const ProfileSetupPage = () => {
               </div>
             </div>
 
-            {/* Age Gender */}
+            {/* Age & Gender */}
             <div className="grid grid-cols-2 gap-4 anim-fade-up delay-3">
               <div>
                 <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Age</label>
@@ -150,10 +150,12 @@ const ProfileSetupPage = () => {
                 <select
                   value={form.gender}
                   onChange={e => setForm({...form, gender: e.target.value})}
+                  required
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
                   onBlur={e => e.target.style.borderColor = 'var(--border)'}
                 >
+                  <option value="" disabled hidden>Select gender</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="other">Other</option>
@@ -176,7 +178,7 @@ const ProfileSetupPage = () => {
               />
             </div>
 
-            {/* Weight Height */}
+            {/* Weight & Height */}
             <div className="grid grid-cols-2 gap-4 anim-fade-up delay-4">
               <div>
                 <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Weight (kg)</label>

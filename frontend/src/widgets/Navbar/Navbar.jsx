@@ -80,7 +80,6 @@ const Navbar = ({ activePage }) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
-  // ✅ navBtn теперь использует CSS переменные вместо хардкоженных цветов
   const navBtn = (page, onClick, icon) => (
     <button
       onClick={onClick}
@@ -277,16 +276,9 @@ const Navbar = ({ activePage }) => {
         {/* Logout */}
         <button
           onClick={logout}
-          style={{ color: 'var(--text-muted)' }}
-          className="hover:scale-110 active:scale-95 transition-all"
-          onMouseEnter={e => e.currentTarget.style.color = '#E05555'}
-          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+          className="text-[#E05555] text-xs px-3 h-7 rounded-lg border border-[#E05555]/30 hover:bg-[#E05555]/10 transition-colors"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
+          Logout
         </button>
 
       </div>

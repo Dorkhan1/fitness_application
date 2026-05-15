@@ -32,23 +32,27 @@ const AiPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
+  // ==========================================
+  // ОБРАБОТЧИКИ С УЧЕТОМ RATE LIMITING (429)
+  // ==========================================
+
   const handleGetWorkout = async () => {
-  setLoadingWorkout(true)
-  try {
-    const data = await getWorkoutPlan()
-    setWorkoutPlan(data.plan)
-  } catch (err) {
-    if (err.response?.status === 429) {
-      setWorkoutPlan('⏳ Too many requests. Please wait a few minutes before trying again.')
-    } else if (err.response?.data?.error?.includes('profile')) {
-      setWorkoutPlan('⚠️ Please create your profile first to get a personalized plan.')
-    } else {
-      setWorkoutPlan('Error generating plan. Please try again.')
+    setLoadingWorkout(true)
+    try {
+      const data = await getWorkoutPlan()
+      setWorkoutPlan(data.plan)
+    } catch (err) {
+      if (err.response?.status === 429) {
+        setWorkoutPlan('⏳ Too many requests. Please wait 5 minutes before trying again.')
+      } else if (err.response?.data?.error?.includes('profile')) {
+        setWorkoutPlan('⚠️ Please create your profile first to get a personalized plan.')
+      } else {
+        setWorkoutPlan('Error generating plan. Please try again.')
+      }
+    } finally {
+      setLoadingWorkout(false)
     }
-  } finally {
-    setLoadingWorkout(false)
   }
-}
 
   const handleGetNutrition = async () => {
     setLoadingNutrition(true)
@@ -56,7 +60,9 @@ const AiPage = () => {
       const data = await getNutritionPlan()
       setNutritionPlan(data.plan)
     } catch (err) {
-      if (err.response?.data?.error?.includes('profile')) {
+      if (err.response?.status === 429) {
+        setNutritionPlan('⏳ Too many requests. Please wait 5 minutes before trying again.')
+      } else if (err.response?.data?.error?.includes('profile')) {
         setNutritionPlan('⚠️ Please create your profile first to get a personalized plan.')
       } else {
         setNutritionPlan('Error generating plan. Please try again.')
@@ -68,12 +74,14 @@ const AiPage = () => {
 
   const handleSendMessage = async () => {
     if (!input.trim() || loadingChat) return
+
     const userMsg = {
       id: Date.now(),
       role: 'user',
       content: input,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
+
     setChatMessages(prev => {
       const updated = [...prev, userMsg]
       localStorage.setItem('ai_chat_history', JSON.stringify(updated))
@@ -81,6 +89,7 @@ const AiPage = () => {
     })
     setInput('')
     setLoadingChat(true)
+
     try {
       const data = await sendAiMessage(input)
       const aiMsg = {
@@ -95,10 +104,15 @@ const AiPage = () => {
         return updated
       })
     } catch (err) {
+      let errorMsg = 'Sorry, something went wrong. Please try again.'
+      if (err.response?.status === 429) {
+        errorMsg = '⏳ Rate limit exceeded. Please wait 5 minutes.'
+      }
+
       const errMsg = {
         id: Date.now() + 1,
         role: 'ai',
-        content: 'Sorry, something went wrong. Please try again.',
+        content: errorMsg,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
       setChatMessages(prev => {
@@ -110,6 +124,10 @@ const AiPage = () => {
       setLoadingChat(false)
     }
   }
+
+  // ==========================================
+  // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ И РЕНДЕР
+  // ==========================================
 
   const handleClearHistory = () => {
     setChatMessages([])
@@ -157,11 +175,9 @@ const AiPage = () => {
     <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <SportBackground />
       <div className="relative z-10 flex flex-col min-h-screen">
-
         <Navbar activePage="ai" />
-
         <div className="max-w-2xl mx-auto w-full px-4 py-8 flex flex-col flex-1">
-
+          
           {/* Header */}
           <div style={anim(0.1)} className="mb-6">
             <div className="flex items-center gap-3 mb-1">
@@ -372,7 +388,7 @@ const AiPage = () => {
           {/* AI Chat */}
           {activeTab === 'AI Chat' && (
             <div style={{ ...anim(0.3), minHeight: '400px' }} className="flex flex-col flex-1">
-
+              
               {/* Messages */}
               <div
                 className="relative flex-1 rounded-xl p-4 mb-3 overflow-y-auto flex flex-col gap-3"
@@ -556,4 +572,4 @@ const AiPage = () => {
   )
 }
 
-export default AiPage
+export default AiPage;
