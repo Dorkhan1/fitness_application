@@ -1,21 +1,21 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../../shared/context/ThemeContext'
-import { getMyProfile, uploadAvatar } from '../../features/profile/api/profileApi'
+import { getMyProfile, uploadAvatar, updateProfile } from '../../features/profile/api/profileApi'
 import { getMatches } from '../../features/matching/api/matchingApi'
 import { getMyActivities } from '../../features/activities/api/activitiesApi'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
 
 const SPORT_COLORS = {
-  tennis:     { bg: 'var(--accent-bg)',     border: 'rgba(224,123,57,0.3)',  text: '#E07B39', dot: '#E07B39' },
-  running:    { bg: 'var(--green-bg)',      border: 'rgba(76,175,130,0.3)', text: 'var(--green)', dot: 'var(--green)' },
+  tennis:     { bg: 'var(--accent-bg)',      border: 'rgba(224,123,57,0.3)',  text: '#E07B39', dot: '#E07B39' },
+  running:    { bg: 'var(--green-bg)',       border: 'rgba(76,175,130,0.3)', text: 'var(--green)', dot: 'var(--green)' },
   football:   { bg: 'rgba(34,102,187,0.1)', border: 'rgba(34,102,187,0.2)', text: 'var(--blue)', dot: 'var(--blue)' },
-  basketball: { bg: 'var(--accent-bg)',     border: 'rgba(224,123,57,0.3)', text: '#E07B39', dot: '#E07B39' },
+  basketball: { bg: 'var(--accent-bg)',      border: 'rgba(224,123,57,0.3)', text: '#E07B39', dot: '#E07B39' },
   swimming:   { bg: 'rgba(34,102,187,0.1)', border: 'rgba(34,102,187,0.2)', text: 'var(--blue)', dot: 'var(--blue)' },
-  cycling:    { bg: 'var(--green-bg)',      border: 'rgba(76,175,130,0.3)', text: 'var(--green)', dot: 'var(--green)' },
+  cycling:    { bg: 'var(--green-bg)',       border: 'rgba(76,175,130,0.3)', text: 'var(--green)', dot: 'var(--green)' },
   boxing:     { bg: 'rgba(204,51,51,0.1)',  border: 'rgba(204,51,51,0.2)',  text: 'var(--red)', dot: 'var(--red)' },
-  volleyball: { bg: 'var(--accent-bg)',     border: 'rgba(224,123,57,0.3)', text: '#E07B39', dot: '#E07B39' },
+  volleyball: { bg: 'var(--accent-bg)',      border: 'rgba(224,123,57,0.3)', text: '#E07B39', dot: '#E07B39' },
 }
 
 const getDefaultColor = () => ({
@@ -69,10 +69,11 @@ const MyProfilePage = () => {
           availability: profileData.availability || '',
           weight: profileData.weight || '',
           height: profileData.height || '',
+          age: profileData.age || '',
           goal: profileData.goal || '',
         })
         setMatchesCount(matchesData.total || 0)
-        setActivitiesCount(activitiesData.length || activitiesData.activities?.length || 0)
+        setActivitiesCount(activitiesData.total || activitiesData.length || activitiesData.activities?.length || 0)
       } catch (err) {
         console.error(err)
       } finally {
@@ -86,13 +87,13 @@ const MyProfilePage = () => {
   const handleSave = async () => {
     setSaving(true)
     try {
-      const { updateProfile } = await import('../../features/profile/api/profileApi')
       await updateProfile(editForm)
       const updated = await getMyProfile()
       setProfile(updated)
       setShowEdit(false)
     } catch (err) {
       console.error(err)
+      alert('Error saving profile')
     } finally {
       setSaving(false)
     }
@@ -144,57 +145,50 @@ const MyProfilePage = () => {
   }
 
   return (
-    <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <SportBackground />
       <div className="relative z-10">
 
         <Navbar activePage="profile" />
 
-        <div className="max-w-lg mx-auto pb-12">
+        <div className="max-w-2xl mx-auto pb-12">
 
-          {/* Cover banner */}
-          <div
-            className="relative h-36 overflow-hidden anim-fade-in"
-            style={{
-              background: theme === 'light'
-                ? 'linear-gradient(135deg, #e8eaf5 0%, #dde0f0 50%, #e8f0e8 100%)'
-                : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #1a1208 100%)'
-            }}
-          >
-            <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} viewBox="0 0 600 144" preserveAspectRatio="xMidYMid slice">
-              <g opacity="0.3" transform="translate(520,72)">
-                <circle cx="0" cy="0" r="50" fill="none" stroke="#E07B39" strokeWidth="2"/>
-                <line x1="-50" y1="0" x2="50" y2="0" stroke="#E07B39" strokeWidth="1.5"/>
-                <line x1="0" y1="-50" x2="0" y2="50" stroke="#E07B39" strokeWidth="1.5"/>
-                <path d="M-50,0 Q-30,-35 0,-50" fill="none" stroke="#E07B39" strokeWidth="1.5"/>
-                <path d="M-50,0 Q-30,35 0,50" fill="none" stroke="#E07B39" strokeWidth="1.5"/>
-                <path d="M50,0 Q30,-35 0,-50" fill="none" stroke="#E07B39" strokeWidth="1.5"/>
-                <path d="M50,0 Q30,35 0,50" fill="none" stroke="#E07B39" strokeWidth="1.5"/>
-              </g>
-              <g opacity="0.25" transform="translate(80,72)">
-                <circle cx="0" cy="0" r="45" fill="none" stroke="#E07B39" strokeWidth="2"/>
-                <path d="M-45,0 Q-22,-32 0,-45 Q22,-32 45,0" fill="none" stroke="#E07B39" strokeWidth="2"/>
-                <path d="M-45,0 Q-22,32 0,45 Q22,32 45,0" fill="none" stroke="#E07B39" strokeWidth="2"/>
-              </g>
-              <line x1="0" y1="0" x2="600" y2="144" stroke="#E07B39" strokeWidth="0.5" opacity="0.2"/>
-            </svg>
-
-            {/* Edit button */}
-            <button
-              onClick={() => setShowEdit(true)}
-              className="absolute top-3 right-3 rounded-lg px-3 py-1.5 text-xs transition-all anim-fade-in delay-3"
+          {/* Cover banner с аватаром */}
+          <div className="relative mb-20">
+            {/* Cover */}
+            <div
+              className="h-40 overflow-hidden rounded-b-2xl"
               style={{
-                backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.4)',
-                border: theme === 'light' ? '1px solid var(--border)' : '1px solid rgba(255,255,255,0.2)',
-                color: theme === 'light' ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)',
+                background: theme === 'light'
+                  ? 'linear-gradient(135deg, #e8eaf5 0%, #dde0f0 50%, #e8f0e8 100%)'
+                  : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #1a1208 100%)'
               }}
             >
-              Edit profile
-            </button>
+              <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+                <g opacity="0.3" transform="translate(520,80)">
+                  <circle cx="0" cy="0" r="50" fill="none" stroke="#E07B39" strokeWidth="2"/>
+                  <line x1="-50" y1="0" x2="50" y2="0" stroke="#E07B39" strokeWidth="1.5"/>
+                  <line x1="0" y1="-50" x2="0" y2="50" stroke="#E07B39" strokeWidth="1.5"/>
+                </g>
+              </svg>
 
-            {/* Avatar с кнопкой загрузки */}
-            <div className="absolute -bottom-9 left-6">
-              <label className="cursor-pointer group">
+              {/* Edit button */}
+              <button
+                onClick={() => setShowEdit(true)}
+                className="absolute top-4 right-4 rounded-lg px-3 py-1.5 text-xs font-medium transition-all hover:scale-105"
+                style={{
+                  backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.5)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                ✎ Edit
+              </button>
+            </div>
+
+            {/* Avatar — абсолютное позиционирование снизу */}
+            <div className="absolute -bottom-16 left-6">
+              <label className="cursor-pointer group block">
                 <input
                   type="file"
                   accept="image/*"
@@ -204,27 +198,28 @@ const MyProfilePage = () => {
                 <div
                   className="rounded-full flex items-center justify-center relative group/avatar"
                   style={{
-                    width: '72px',
-                    height: '72px',
+                    width: '120px',
+                    height: '120px',
                     backgroundColor: 'var(--accent-bg)',
-                    border: `3px solid var(--bg-primary)`,
-                    boxShadow: '0 0 0 3px #E07B39',
+                    border: `4px solid var(--bg-primary)`,
+                    boxShadow: '0 0 0 4px #E07B39, 0 8px 24px rgba(224,123,57,0.3)',
                     transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
                     transform: visible ? 'scale(1)' : 'scale(0.3)',
                   }}
                 >
                   {uploadingAvatar ? (
-                    <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-3 border-[#E07B39] border-t-transparent rounded-full animate-spin"></div>
                   ) : profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover rounded-full"/>
                   ) : (
-                    <span className="text-[#E07B39] text-2xl font-medium">
+                    <span className="text-[#E07B39] text-4xl font-bold">
                       {getInitials(profile?.first_name, profile?.last_name)}
                     </span>
                   )}
-                  {/* Hover overlay */}
-                  <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                  
+                  {/* Hover overlay с иконкой камеры */}
+                  <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
                       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                       <circle cx="12" cy="13" r="4"/>
                     </svg>
@@ -234,71 +229,73 @@ const MyProfilePage = () => {
             </div>
           </div>
 
-          {/* Content */}
-          <div className="px-6 pt-12">
+          {/* Основной контент */}
+          <div className="px-6">
 
-            {/* Name */}
-            <div style={anim(0.1)} className="mb-4">
-              <h1 style={{ color: 'var(--text-primary)' }} className="text-xl font-medium mb-1">
+            {/* Заголовок с инфо */}
+            <div style={anim(0.1)} className="mb-6">
+              <h1 style={{ color: 'var(--text-primary)' }} className="text-2xl font-bold mb-2">
                 {profile?.first_name} {profile?.last_name}
               </h1>
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#4CAF82] animate-pulse"></div>
-                <span className="text-[#4CAF82] text-xs">Online</span>
+              <div className="flex items-center gap-2 flex-wrap text-sm">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-[#4CAF82] animate-pulse"></div>
+                  <span style={{ color: 'var(--text-secondary)' }}>Online now</span>
+                </div>
                 <span style={{ color: 'var(--border-light)' }}>·</span>
-                <span style={{ color: 'var(--text-muted)' }} className="text-xs">{profile?.city}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{profile?.city}</span>
                 <span style={{ color: 'var(--border-light)' }}>·</span>
-                <span style={{ color: 'var(--text-muted)' }} className="text-xs capitalize">{profile?.fitness_level}</span>
-                <span style={{ color: 'var(--border-light)' }}>·</span>
-                <span style={{ color: 'var(--text-muted)' }} className="text-xs capitalize">{profile?.gender}</span>
+                <span style={{ color: 'var(--text-secondary)' }} className="capitalize">{profile?.fitness_level}</span>
               </div>
             </div>
 
-            {/* Body stats */}
-            <div style={anim(0.2)} className="grid grid-cols-4 gap-2 mb-3">
+            {/* Stats grid */}
+            <div style={anim(0.15)} className="grid grid-cols-4 gap-2 mb-5">
               {[
-                { label: 'Age', value: profile?.age },
-                { label: 'kg', value: profile?.weight },
-                { label: 'cm', value: profile?.height },
-                { label: 'Gender', value: profile?.gender?.[0]?.toUpperCase() },
+                { label: 'Age', value: profile?.age || '—', icon: '👤' },
+                { label: 'Weight', value: profile?.weight ? `${profile.weight}kg` : '—', icon: '⚖️' },
+                { label: 'Height', value: profile?.height ? `${profile.height}cm` : '—', icon: '📏' },
+                { label: 'Level', value: profile?.fitness_level?.[0]?.toUpperCase() || '—', icon: '⭐' },
               ].map((stat, i) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl p-3 text-center card-hover"
+                  className="rounded-xl p-3 text-center hover:scale-105 transition-transform"
                   style={{
                     backgroundColor: 'var(--bg-card)',
                     border: '1px solid var(--border)',
                     transitionDelay: `${i * 0.05}s`,
                   }}
                 >
-                  <p className="text-[#E07B39] text-lg font-medium">{stat.value || '—'}</p>
+                  <p className="text-xl mb-1">{stat.icon}</p>
+                  <p className="text-[#E07B39] text-base font-bold">{stat.value}</p>
                   <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-1">{stat.label}</p>
                 </div>
               ))}
             </div>
 
-            {/* Activity stats */}
-            <div style={anim(0.25)} className="grid grid-cols-2 gap-2 mb-3">
+            {/* Stats cards */}
+            <div style={anim(0.2)} className="grid grid-cols-2 gap-3 mb-5">
               <div
-                className="rounded-xl p-3 flex items-center gap-3 card-hover"
+                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform"
                 style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
               >
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent-bg)' }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#E07B39" stroke="none">
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent-bg)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#E07B39">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                   </svg>
                 </div>
                 <div>
-                  <p style={{ color: 'var(--text-primary)' }} className="text-lg font-medium">{matchesCount}</p>
+                  <p style={{ color: 'var(--text-primary)' }} className="text-xl font-bold">{matchesCount}</p>
                   <p style={{ color: 'var(--text-muted)' }} className="text-xs">Matches</p>
                 </div>
               </div>
+
               <div
-                className="rounded-xl p-3 flex items-center gap-3 card-hover"
+                className="rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform"
                 style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
               >
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--green-bg)' }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2">
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--green-bg)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2.5">
                     <rect x="3" y="4" width="18" height="18" rx="2"/>
                     <line x1="16" y1="2" x2="16" y2="6"/>
                     <line x1="8" y1="2" x2="8" y2="6"/>
@@ -306,81 +303,85 @@ const MyProfilePage = () => {
                   </svg>
                 </div>
                 <div>
-                  <p style={{ color: 'var(--text-primary)' }} className="text-lg font-medium">{activitiesCount}</p>
+                  <p style={{ color: 'var(--text-primary)' }} className="text-xl font-bold">{activitiesCount}</p>
                   <p style={{ color: 'var(--text-muted)' }} className="text-xs">Activities</p>
                 </div>
               </div>
             </div>
 
             {/* Sports */}
-            <div
-              style={{ ...anim(0.3), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
-              className="rounded-xl p-4 mb-3"
-            >
-              <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider mb-3">Sports</p>
-              <div className="flex flex-wrap gap-2">
-                {getSports().length === 0 ? (
-                  <p style={{ color: 'var(--text-dim)' }} className="text-xs">No sports added yet</p>
-                ) : getSports().map(sport => {
-                  const color = SPORT_COLORS[sport.trim()] || getDefaultColor()
-                  return (
-                    <div
-                      key={sport}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium capitalize hover:scale-105 transition-transform"
-                      style={{ background: color.bg, border: `1px solid ${color.border}`, color: color.text }}
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: color.dot }}></div>
-                      {sport.trim()}
-                    </div>
-                  )
-                })}
+            {getSports().length > 0 && (
+              <div
+                style={{ ...anim(0.25), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                className="rounded-xl p-4 mb-3"
+              >
+                <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-3">🏅 Sports</p>
+                <div className="flex flex-wrap gap-2">
+                  {getSports().map(sport => {
+                    const color = SPORT_COLORS[sport.trim()] || getDefaultColor()
+                    return (
+                      <div
+                        key={sport}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium capitalize transition-all hover:scale-110"
+                        style={{ 
+                          background: color.bg, 
+                          border: `1.5px solid ${color.border}`, 
+                          color: color.text,
+                          boxShadow: `0 2px 8px ${color.text}20`
+                        }}
+                      >
+                        {sport.trim()}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Availability */}
-            <div
-              style={{ ...anim(0.35), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
-              className="rounded-xl p-4 mb-3"
-            >
-              <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider mb-3">Availability</p>
-              <div className="flex flex-wrap gap-2">
-                {getDays().length === 0 ? (
-                  <p style={{ color: 'var(--text-dim)' }} className="text-xs">No days added yet</p>
-                ) : getDays().map(day => (
-                  <span
-                    key={day}
-                    className="text-xs px-3 py-1.5 rounded-full capitalize transition-colors"
-                    style={{
-                      backgroundColor: 'var(--bg-input)',
-                      border: '1px solid var(--border)',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    {day.trim()}
-                  </span>
-                ))}
+            {getDays().length > 0 && (
+              <div
+                style={{ ...anim(0.3), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                className="rounded-xl p-4 mb-3"
+              >
+                <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-3">📅 Availability</p>
+                <div className="flex flex-wrap gap-2">
+                  {getDays().map(day => (
+                    <span
+                      key={day}
+                      className="text-xs px-3 py-1.5 rounded-full capitalize font-medium transition-all hover:scale-110"
+                      style={{
+                        backgroundColor: 'var(--accent-bg)',
+                        border: '1px solid #E07B39',
+                        color: '#E07B39',
+                      }}
+                    >
+                      {day.trim()}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Goal & Bio */}
             <div
-              style={{ ...anim(0.4), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+              style={{ ...anim(0.35), backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
               className="rounded-xl p-4"
             >
               {profile?.goal && (
                 <>
-                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider mb-2">Goal</p>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-2">🎯 Goal</p>
                   <p style={{ color: 'var(--text-secondary)' }} className="text-sm mb-4">{profile.goal}</p>
                 </>
               )}
               {profile?.bio && (
                 <>
-                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider mb-2">Bio</p>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-widest font-semibold mb-2">✍️ About me</p>
                   <p style={{ color: 'var(--text-secondary)' }} className="text-sm leading-relaxed">{profile.bio}</p>
                 </>
               )}
               {!profile?.goal && !profile?.bio && (
-                <p style={{ color: 'var(--text-dim)' }} className="text-xs">No bio added yet</p>
+                <p style={{ color: 'var(--text-dim)' }} className="text-xs italic">No bio added yet</p>
               )}
             </div>
 
@@ -389,122 +390,126 @@ const MyProfilePage = () => {
 
         {/* Edit Modal */}
         {showEdit && (
-          <div className="fixed inset-0 flex items-end justify-center z-50 anim-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+          <div className="fixed inset-0 flex items-center justify-center z-50 p-4 anim-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
             <div
-              className="rounded-t-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto anim-slide-up"
+              className="rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto anim-scale-in"
               style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
             >
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 style={{ color: 'var(--text-primary)' }} className="text-lg font-medium">Edit Profile</h2>
-                  <button
-                    onClick={() => setShowEdit(false)}
-                    style={{ color: 'var(--text-muted)' }}
-                    className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="6" x2="6" y2="18"/>
-                      <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                  </button>
-                </div>
+              <div className="sticky top-0 p-6 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-card)' }}>
+                <h2 style={{ color: 'var(--text-primary)' }} className="text-lg font-bold">Edit Profile</h2>
+                <button
+                  onClick={() => setShowEdit(false)}
+                  style={{ color: 'var(--text-muted)' }}
+                  className="hover:text-[#E07B39] hover:rotate-90 transition-all duration-200"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
 
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">First name</label>
-                      <input
-                        type="text"
-                        value={editForm.first_name}
-                        onChange={e => setEditForm({...editForm, first_name: e.target.value})}
-                        style={inputStyle}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Last name</label>
-                      <input
-                        type="text"
-                        value={editForm.last_name}
-                        onChange={e => setEditForm({...editForm, last_name: e.target.value})}
-                        style={inputStyle}
-                      />
-                    </div>
-                  </div>
-
+              <div className="p-6 space-y-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">City</label>
-                    <input type="text" value={editForm.city} onChange={e => setEditForm({...editForm, city: e.target.value})} style={inputStyle}/>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Weight (kg)</label>
-                      <input type="number" value={editForm.weight} onChange={e => setEditForm({...editForm, weight: e.target.value})} style={inputStyle}/>
-                    </div>
-                    <div>
-                      <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Height (cm)</label>
-                      <input type="number" value={editForm.height} onChange={e => setEditForm({...editForm, height: e.target.value})} style={inputStyle}/>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Fitness level</label>
-                    <select
-                      value={editForm.fitness_level}
-                      onChange={e => setEditForm({...editForm, fitness_level: e.target.value})}
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">First name</label>
+                    <input
+                      type="text"
+                      value={editForm.first_name}
+                      onChange={e => setEditForm({...editForm, first_name: e.target.value})}
                       style={inputStyle}
-                    >
-                      <option value="beginner">Beginner</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Sports (comma separated)</label>
-                    <input type="text" value={editForm.sports} onChange={e => setEditForm({...editForm, sports: e.target.value})} placeholder="tennis,running,football" style={inputStyle}/>
-                  </div>
-
-                  <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Availability (comma separated)</label>
-                    <input type="text" value={editForm.availability} onChange={e => setEditForm({...editForm, availability: e.target.value})} placeholder="monday,wednesday,friday" style={inputStyle}/>
-                  </div>
-
-                  <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Goal</label>
-                    <input type="text" value={editForm.goal} onChange={e => setEditForm({...editForm, goal: e.target.value})} style={inputStyle}/>
-                  </div>
-
-                  <div>
-                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Bio</label>
-                    <textarea
-                      value={editForm.bio}
-                      onChange={e => setEditForm({...editForm, bio: e.target.value})}
-                      rows={3}
-                      style={{
-                        ...inputStyle,
-                        height: 'auto',
-                        padding: '12px 16px',
-                        resize: 'none',
-                      }}
                     />
                   </div>
-
-                  <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="w-full h-10 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {saving ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-                        </svg>
-                        Saving...
-                      </span>
-                    ) : 'Save changes'}
-                  </button>
+                  <div>
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Last name</label>
+                    <input
+                      type="text"
+                      value={editForm.last_name}
+                      onChange={e => setEditForm({...editForm, last_name: e.target.value})}
+                      style={inputStyle}
+                    />
+                  </div>
                 </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">City</label>
+                  <input type="text" value={editForm.city} onChange={e => setEditForm({...editForm, city: e.target.value})} style={inputStyle}/>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Age</label>
+                  <input type="number" value={editForm.age} onChange={e => setEditForm({...editForm, age: e.target.value})} style={inputStyle}/>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Weight (kg)</label>
+                    <input type="number" value={editForm.weight} onChange={e => setEditForm({...editForm, weight: e.target.value})} style={inputStyle}/>
+                  </div>
+                  <div>
+                    <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Height (cm)</label>
+                    <input type="number" value={editForm.height} onChange={e => setEditForm({...editForm, height: e.target.value})} style={inputStyle}/>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Fitness level</label>
+                  <select
+                    value={editForm.fitness_level}
+                    onChange={e => setEditForm({...editForm, fitness_level: e.target.value})}
+                    style={inputStyle}
+                  >
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Sports</label>
+                  <input type="text" value={editForm.sports} onChange={e => setEditForm({...editForm, sports: e.target.value})} placeholder="tennis, running, football" style={inputStyle}/>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Availability</label>
+                  <input type="text" value={editForm.availability} onChange={e => setEditForm({...editForm, availability: e.target.value})} placeholder="monday, wednesday, friday" style={inputStyle}/>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Goal</label>
+                  <input type="text" value={editForm.goal} onChange={e => setEditForm({...editForm, goal: e.target.value})} style={inputStyle}/>
+                </div>
+
+                <div>
+                  <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider font-semibold mb-2">Bio</label>
+                  <textarea
+                    value={editForm.bio}
+                    onChange={e => setEditForm({...editForm, bio: e.target.value})}
+                    placeholder="Tell others about yourself..."
+                    rows={4}
+                    style={{
+                      ...inputStyle,
+                      height: 'auto',
+                      padding: '12px 16px',
+                      resize: 'none',
+                    }}
+                  />
+                </div>
+
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="w-full h-11 bg-[#E07B39] hover:bg-[#c96d2e] text-white text-sm font-bold rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 mt-6"
+                >
+                  {saving ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                      </svg>
+                      Saving...
+                    </span>
+                  ) : '✓ Save changes'}
+                </button>
               </div>
             </div>
           </div>
@@ -515,4 +520,4 @@ const MyProfilePage = () => {
   )
 }
 
-export default MyProfilePage;
+export default MyProfilePage
