@@ -14,19 +14,19 @@ const RegisterPage = () => {
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-    try {
-      const data = await registerUser(email, password)
-      login(data.token, data.user)
-      navigate('/profile/setup')
-    } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка регистрации')
-    } finally {
-      setLoading(false)
-    }
+  e.preventDefault()
+  setError('')
+  setLoading(true)
+  try {
+    const data = await registerUser(email, password)
+    login(data) // передаём весь объект
+    navigate('/profile/setup')
+  } catch (err) {
+    setError(err.response?.data?.error || 'Ошибка регистрации')
+  } finally {
+    setLoading(false)
   }
+}
 
   return (
     <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>

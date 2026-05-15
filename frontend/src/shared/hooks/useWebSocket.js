@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 
-const WS_URL = 'wss://fitness-app-production-6dca.up.railway.app/api/v1/ws/chat'
+const WS_URL = import.meta.env.VITE_API_URL?.replace('https', 'wss').replace('/api/v1', '') || 'wss://fitnessapplication-production.up.railway.app'
 
 export const useWebSocket = (token) => {
   const ws = useRef(null)
@@ -12,7 +12,7 @@ export const useWebSocket = (token) => {
     if (!token) return
     if (ws.current?.readyState === WebSocket.OPEN) return
 
-    ws.current = new WebSocket(`${WS_URL}?token=${token}`)
+    ws.current = new WebSocket(`${WS_URL}/api/v1/ws/chat?token=${token}`)
 
     ws.current.onopen = () => {
       setConnected(true)

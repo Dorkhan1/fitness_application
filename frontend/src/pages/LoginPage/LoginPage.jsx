@@ -14,19 +14,19 @@ const LoginPage = () => {
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-    try {
-      const data = await loginUser(email, password)
-      login(data.token, data.user)
-      navigate('/')
-    } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка входа')
-    } finally {
-      setLoading(false)
-    }
+  e.preventDefault()
+  setError('')
+  setLoading(true)
+  try {
+    const data = await loginUser(email, password)
+    login(data) // передаём весь объект
+    navigate('/')
+  } catch (err) {
+    setError(err.response?.data?.error || 'Ошибка входа')
+  } finally {
+    setLoading(false)
   }
+}
 
   return (
     <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
