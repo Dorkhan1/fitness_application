@@ -43,10 +43,7 @@ export const deleteMatch = async (matchId) => {
 // CHAT (Чат)
 // ==========================================
 
-export const getChatHistory = async (userId) => {
-  const response = await api.get(`/chat/history/${userId}`)
-  return response.data
-}
+
 
 // ==========================================
 // ACTIVITIES (Активности / Мероприятия)
