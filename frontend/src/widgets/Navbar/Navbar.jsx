@@ -12,15 +12,19 @@ const Navbar = ({ activePage }) => {
   const { theme } = useTheme()
   const [notifications, setNotifications] = useState([])
   const [showNotifs, setShowNotifs] = useState(false)
+  const [showMenu, setShowMenu] = useState(false)
   const notifRef = useRef(null)
+  const menuRef = useRef(null)
 
   const unreadCount = notifications.filter(n => !n.is_read).length
 
   const fetchNotifications = async () => {
     try {
       const data = await getNotifications()
-      setNotifications(data.notifications || [])
-    } catch (e) {}
+      setNotifications(data.data || data.notifications || [])
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   useEffect(() => {
@@ -29,7 +33,7 @@ const Navbar = ({ activePage }) => {
     const interval = setInterval(async () => {
       try {
         const data = await getNotifications()
-        const newNotifs = data.notifications || []
+        const newNotifs = data.data || data.notifications || []
         setNotifications(prev => {
           const prevUnread = prev.filter(n => !n.is_read).length
           const newUnread = newNotifs.filter(n => !n.is_read).length
@@ -49,23 +53,30 @@ const Navbar = ({ activePage }) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifs(false)
       }
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setShowMenu(false)
+      }
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   const handleNotifClick = async (notif) => {
-    await markAsRead(notif.id)
-    setNotifications(prev => prev.map(n => n.id === notif.id ? {...n, is_read: true} : n))
-    setShowNotifs(false)
-    if (notif.type === 'match') navigate('/chat')
-    if (notif.type === 'message') navigate('/chat')
-    if (notif.type === 'activity') navigate('/activities')
+    try {
+      await markAsRead(notif.id)
+      setNotifications(prev => prev.map(n => n.id === notif.id ? {...n, is_read: true} : n))
+      setShowNotifs(false)
+      if (notif.type === 'match') navigate('/chat')
+      if (notif.type === 'message') navigate('/chat')
+      if (notif.type === 'activity') navigate('/activities')
+    } catch (e) {}
   }
 
   const handleMarkAll = async () => {
-    await markAllAsRead()
-    setNotifications(prev => prev.map(n => ({...n, is_read: true})))
+    try {
+      await markAllAsRead()
+      setNotifications(prev => prev.map(n => ({...n, is_read: true})))
+    } catch (e) {}
   }
 
   const handleLogout = async () => {
@@ -73,221 +84,259 @@ const Navbar = ({ activePage }) => {
   }
 
   const getNotifIcon = (type) => {
-    if (type === 'match') return '🎉'
+    if (type === 'match') return '💕'
     if (type === 'message') return '💬'
-    if (type === 'activity') return '🏃'
+    if (type === 'activity') return '📅'
     return '🔔'
   }
 
   const formatTime = (dateStr) => {
     const date = new Date(dateStr)
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const now = new Date()
+    const diff = Math.floor((now - date) / 1000)
+    
+    if (diff < 60) return 'Just now'
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
+    return date.toLocaleDateString()
   }
 
-  const navBtn = (page, onClick, icon) => (
-    <button
-      onClick={onClick}
-      style={{
-        color: activePage === page ? '#E07B39' : 'var(--text-muted)',
-      }}
-      className="relative transition-all hover:scale-110 active:scale-95"
-      onMouseEnter={e => { if (activePage !== page) e.currentTarget.style.color = 'var(--text-primary)' }}
-      onMouseLeave={e => { if (activePage !== page) e.currentTarget.style.color = 'var(--text-muted)' }}
-    >
-      {icon}
-      {activePage === page && (
-        <div
-          className="absolute w-1 h-1 rounded-full bg-[#E07B39]"
-          style={{ bottom: '-18px', left: '50%', transform: 'translateX(-50%)' }}
-        />
-      )}
-    </button>
-  )
+  const navItems = [
+    { page: 'home', label: 'Home', icon: '🏠', path: '/' },
+    { page: 'activities', label: 'Activities', icon: '📅', path: '/activities' },
+    { page: 'chat', label: 'Messages', icon: '💬', path: '/chat' },
+    { page: 'ai', label: 'AI Coach', icon: '🤖', path: '/ai' },
+    { page: 'profile', label: 'Profile', icon: '👤', path: '/profile/me' },
+  ]
 
   return (
-    <div
-      className="navbar px-6 h-14 flex items-center justify-between shrink-0 relative z-20 anim-fade-down"
-      style={{ backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)' }}
+    <nav
+      className="sticky top-0 z-50 backdrop-blur-sm"
+      style={{
+        backgroundColor: theme === 'light' 
+          ? 'rgba(255, 255, 255, 0.85)' 
+          : 'rgba(20, 20, 20, 0.85)',
+        borderBottom: '1px solid var(--border)',
+      }}
     >
-      {/* Logo */}
-      <div
-        className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-        onClick={() => navigate('/')}
-      >
-        <div className="w-7 h-7 bg-[#E07B39] rounded-md flex items-center justify-center hover:scale-110 transition-transform">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-            <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-          </svg>
-        </div>
-        <span style={{ color: 'var(--text-primary)' }} className="font-medium text-sm">FitMatch</span>
-      </div>
-
-      {/* Nav icons */}
-      <div className="flex items-center gap-5">
-
-        {/* Home */}
-        {navBtn('home', () => navigate('/'), (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            <polyline points="9 22 9 12 15 12 15 22"/>
-          </svg>
-        ))}
-
-        {/* Activities */}
-        {navBtn('activities', () => navigate('/activities'), (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <rect x="3" y="4" width="18" height="18" rx="2"/>
-            <line x1="16" y1="2" x2="16" y2="6"/>
-            <line x1="8" y1="2" x2="8" y2="6"/>
-            <line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
-        ))}
-
-        {/* Chat */}
-        {navBtn('chat', () => navigate('/chat'), (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-          </svg>
-        ))}
-
-        {/* AI */}
-        {navBtn('ai', () => navigate('/ai'), (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
-            <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
-            <circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/>
-          </svg>
-        ))}
-
-        {/* Notifications */}
-        <div className="relative" ref={notifRef}>
-          <button
-            onClick={() => setShowNotifs(!showNotifs)}
-            style={{ color: showNotifs ? '#E07B39' : 'var(--text-muted)' }}
-            className="relative transition-all hover:scale-110 active:scale-95"
-            onMouseEnter={e => { if (!showNotifs) e.currentTarget.style.color = 'var(--text-primary)' }}
-            onMouseLeave={e => { if (!showNotifs) e.currentTarget.style.color = 'var(--text-muted)' }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        
+        {/* Logo + Brand */}
+        <div
+          className="flex items-center gap-3 cursor-pointer group"
+          onClick={() => navigate('/')}
+        >
+          <div className="w-8 h-8 bg-gradient-to-br from-[#E07B39] to-[#c96d2e] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="white" strokeWidth="2">
+              <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E07B39] rounded-full text-white text-xs flex items-center justify-center pulse-orange">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </button>
+          </div>
+          <div className="hidden sm:flex flex-col">
+            <span style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">FitMatch</span>
+            <span style={{ color: 'var(--text-dim)' }} className="text-xs">Find Your Partner</span>
+          </div>
+        </div>
 
-          {/* Dropdown */}
-          {showNotifs && (
-            <div
-              className="absolute right-0 top-8 w-72 rounded-xl shadow-xl overflow-hidden anim-scale-in"
+        {/* Desktop Navigation */}
+        <div className="hidden md:flex items-center gap-1">
+          {navItems.map(item => (
+            <button
+              key={item.page}
+              onClick={() => navigate(item.path)}
+              className="relative px-3 py-2 rounded-lg text-sm font-medium transition-all hover:scale-105"
               style={{
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                boxShadow: '0 20px 60px var(--shadow)',
+                color: activePage === item.page ? '#E07B39' : 'var(--text-secondary)',
+                backgroundColor: activePage === item.page ? 'var(--accent-bg)' : 'transparent',
               }}
             >
-              {/* Header */}
-              <div
-                className="flex items-center justify-between px-4 py-3"
-                style={{ borderBottom: '1px solid var(--border)' }}
-              >
-                <div className="flex items-center gap-2">
-                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
-                    Notifications
-                  </p>
-                  {unreadCount > 0 && (
-                    <span className="bg-[#E07B39] text-white text-xs px-1.5 py-0.5 rounded-full">
-                      {unreadCount}
-                    </span>
-                  )}
-                </div>
-                {unreadCount > 0 && (
-                  <button
-                    onClick={handleMarkAll}
-                    className="text-[#E07B39] text-xs hover:text-[#c96d2e] transition-colors"
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </div>
-
-              <div className="max-h-72 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <div className="px-4 py-8 text-center">
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3"
-                      style={{ backgroundColor: 'var(--bg-input)' }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="1.5">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                      </svg>
-                    </div>
-                    <p style={{ color: 'var(--text-dim)' }} className="text-xs">No notifications yet</p>
-                  </div>
-                ) : (
-                  notifications.map((notif, index) => (
-                    <button
-                      key={notif.id}
-                      onClick={() => handleNotifClick(notif)}
-                      className="w-full px-4 py-3 flex items-start gap-3 transition-colors text-left last:border-0"
-                      style={{
-                        backgroundColor: !notif.is_read ? 'var(--bg-input)' : 'transparent',
-                        borderBottom: '1px solid var(--border)',
-                        animation: `fadeUp 0.3s ease ${index * 0.05}s both`,
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
-                      onMouseLeave={e => e.currentTarget.style.backgroundColor = !notif.is_read ? 'var(--bg-input)' : 'transparent'}
-                    >
-                      <span className="text-base shrink-0" style={{ fontSize: '16px' }}>
-                        {getNotifIcon(notif.type)}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p style={{ color: 'var(--text-primary)' }} className="text-xs font-medium">
-                          {notif.title}
-                        </p>
-                        <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 line-clamp-2">
-                          {notif.body}
-                        </p>
-                        <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1">
-                          {formatTime(notif.created_at)}
-                        </p>
-                      </div>
-                      {!notif.is_read && (
-                        <div className="w-2 h-2 rounded-full bg-[#E07B39] shrink-0 mt-1 pulse-orange"></div>
-                      )}
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+              <span className="flex items-center gap-1.5">
+                <span className="text-base">{item.icon}</span>
+                {item.label}
+              </span>
+            </button>
+          ))}
         </div>
 
-        {/* Profile */}
-        {navBtn('profile', () => navigate('/profile/me'), (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-        ))}
+        {/* Right side actions */}
+        <div className="flex items-center gap-2">
+          
+          {/* Notifications */}
+          <div className="relative" ref={notifRef}>
+            <button
+              onClick={() => setShowNotifs(!showNotifs)}
+              className="relative p-2 rounded-lg transition-all hover:scale-110 active:scale-95"
+              style={{
+                color: showNotifs ? '#E07B39' : 'var(--text-secondary)',
+                backgroundColor: showNotifs ? 'var(--accent-bg)' : 'transparent',
+              }}
+              title="Notifications"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute top-0 right-0 w-5 h-5 bg-[#E05555] text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
 
-        {/* Theme toggle */}
-        <ThemeToggle />
+            {/* Notifications Dropdown */}
+            {showNotifs && (
+              <div
+                className="absolute right-0 top-12 w-80 rounded-xl shadow-2xl overflow-hidden anim-scale-in"
+                style={{
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                {/* Header */}
+                <div
+                  className="flex items-center justify-between p-4 border-b"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <h3 style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">
+                      Notifications
+                    </h3>
+                    {unreadCount > 0 && (
+                      <span className="bg-[#E07B39] text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={handleMarkAll}
+                      className="text-[#E07B39] text-xs font-semibold hover:text-[#c96d2e] transition-colors"
+                    >
+                      Mark all
+                    </button>
+                  )}
+                </div>
 
-        {/* Logout */}
-        <button
-          onClick={handleLogout}
-          className="text-[#E05555] text-xs px-3 h-7 rounded-lg border border-[#E05555]/30 hover:bg-[#E05555]/10 transition-colors"
-        >
-          Logout
-        </button>
+                {/* Notifications List */}
+                <div className="max-h-96 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-12 text-center">
+                      <div className="text-4xl mb-3">🔔</div>
+                      <p style={{ color: 'var(--text-dim)' }} className="text-sm">No notifications yet</p>
+                    </div>
+                  ) : (
+                    notifications.map((notif, index) => (
+                      <button
+                        key={notif.id}
+                        onClick={() => handleNotifClick(notif)}
+                        className="w-full px-4 py-3 flex items-start gap-3 transition-colors text-left border-b last:border-0 hover:opacity-100"
+                        style={{
+                          backgroundColor: !notif.is_read ? 'var(--bg-input)' : 'transparent',
+                          borderColor: 'var(--border)',
+                          opacity: !notif.is_read ? 1 : 0.7,
+                        }}
+                      >
+                        <span className="text-lg shrink-0 mt-0.5">{getNotifIcon(notif.type)}</span>
+                        <div className="flex-1 min-w-0">
+                          <p style={{ color: 'var(--text-primary)' }} className="text-sm font-semibold">
+                            {notif.title}
+                          </p>
+                          <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 line-clamp-2">
+                            {notif.body}
+                          </p>
+                          <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1.5">
+                            {formatTime(notif.created_at)}
+                          </p>
+                        </div>
+                        {!notif.is_read && (
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#E07B39] shrink-0 mt-1.5 animate-pulse"></div>
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
+          {/* User Menu */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setShowMenu(!showMenu)}
+              className="p-2 rounded-lg transition-all hover:scale-110"
+              style={{
+                color: showMenu ? '#E07B39' : 'var(--text-secondary)',
+                backgroundColor: showMenu ? 'var(--accent-bg)' : 'transparent',
+              }}
+              title="Menu"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="19" cy="12" r="1"/>
+                <circle cx="5" cy="12" r="1"/>
+              </svg>
+            </button>
+
+            {/* User Menu Dropdown */}
+            {showMenu && (
+              <div
+                className="absolute right-0 top-12 w-48 rounded-xl shadow-2xl overflow-hidden anim-scale-in"
+                style={{
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <button
+                  onClick={() => {
+                    navigate('/profile/me')
+                    setShowMenu(false)
+                  }}
+                  className="w-full px-4 py-3 text-left text-sm font-medium transition-colors border-b flex items-center gap-2"
+                  style={{
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--border)',
+                    backgroundColor: 'transparent',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-input)'}
+                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <span>👤</span> My Profile
+                </button>
+                
+                <button
+                  onClick={handleLogout}
+                  className="w-full px-4 py-3 text-left text-sm font-medium transition-colors flex items-center gap-2"
+                  style={{
+                    color: '#E05555',
+                    backgroundColor: 'transparent',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(224, 85, 85, 0.1)'}
+                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <span>🚪</span> Logout
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Mobile Menu Button */}
+          <button
+            className="md:hidden p-2 rounded-lg transition-all"
+            style={{ color: 'var(--text-secondary)' }}
+            title="Navigation"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+        </div>
 
       </div>
-    </div>
+    </nav>
   )
 }
 
