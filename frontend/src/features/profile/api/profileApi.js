@@ -9,10 +9,7 @@ export const getUserProfile = async (userId) => {
   const response = await api.get(`/profile/${userId}`)
   return response.data
 }
-export const getUserOnlineStatus = async (userId) => {
-  const response = await api.get(`/users/${userId}/online`)
-  return response.data
-}
+
 export const uploadAvatar = async (file) => {
   const formData = new FormData()
   formData.append('avatar', file)
