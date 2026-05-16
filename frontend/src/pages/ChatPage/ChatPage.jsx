@@ -302,11 +302,9 @@ const ChatPage = () => {
                       className="w-1.5 h-1.5 rounded-full"
                       style={{ backgroundColor: partnerOnline ? 'var(--green)' : 'var(--text-dim)' }}
                     />
-                    <p
-                      style={{ color: partnerOnline ? 'var(--green)' : 'var(--text-muted)' }}
-                      className="text-xs"
-                    >
-                      {partnerOnline ? 'Online' : 'Offline'}
+                    <p style={{ color: partnerOnline ? 'var(--green)' : 'var(--text-muted)' }}
+                      className="text-xs">
+                      {partnerOnline ? '● Online' : '● Offline'}
                     </p>
                   </div>
 
@@ -349,7 +347,7 @@ const ChatPage = () => {
                         color: msg.incoming ? 'var(--text-primary)' : 'white',
                       }}
                     >
-                      <p className="text-sm break-words">{msg.content}</p>
+                      <p className="text-sm wrap-break-word">{msg.content}</p>
                       <p className={`text-xs mt-1 ${msg.incoming ? '' : 'opacity-70'}`}
                         style={{ color: msg.incoming ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)' }}>
                         {msg.time}
