@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { getMatches } from '../../features/matching/api/matchingApi'
 import { getUserProfile } from '../../features/profile/api/profileApi'
+import { getUserOnlineStatus } from '../../features/profile/api/profileApi' // ← ДОБАВЛЕНО
 import { getChatHistory } from '../../features/matching/api/matchingApi'
 import { useWebSocket } from '../../shared/hooks/useWebSocket'
 import Navbar from '../../widgets/Navbar/Navbar'
@@ -14,12 +15,13 @@ const ChatPage = () => {
   const { connected, messages: wsMessages, sendMessage } = useWebSocket(token)
   
   const [matches, setMatches] = useState([])
-  const [matchProfiles, setMatchProfiles] = useState({}) // Кэш профилей
+  const [matchProfiles, setMatchProfiles] = useState({})
   const [activeMatch, setActiveMatch] = useState(null)
   const [chatMessages, setChatMessages] = useState([])
   const [messageInput, setMessageInput] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadingChat, setLoadingChat] = useState(false)
+  const [partnerOnline, setPartnerOnline] = useState(false) // ← ДОБАВЛЕНО
   const messagesEndRef = useRef(null)
   const [myId, setMyId] = useState(null)
 
@@ -33,6 +35,25 @@ const ChatPage = () => {
     }
   }, [token])
 
+  // ← ДОБАВЛЕНО: Polling онлайн статуса партнёра каждые 30 секунд
+  useEffect(() => {
+    if (!activeMatch?.partnerId) return
+
+    const checkOnline = async () => {
+      try {
+        const data = await getUserOnlineStatus(activeMatch.partnerId)
+        setPartnerOnline(data.online || false)
+      } catch {
+        setPartnerOnline(false)
+      }
+    }
+
+    checkOnline() // Сразу при открытии чата
+    const interval = setInterval(checkOnline, 30000) // Каждые 30 сек
+
+    return () => clearInterval(interval) // Cleanup при смене партнёра
+  }, [activeMatch?.partnerId]) // ← Перезапускается при смене партнёра
+
   // Загружаем матчи и профили
   const fetchMatches = async () => {
     setLoading(true)
@@ -41,7 +62,6 @@ const ChatPage = () => {
       const matchList = data.matches || []
       setMatches(matchList)
 
-      // Загружаем профили партнёров
       const profiles = {}
       await Promise.all(matchList.map(async (match) => {
         const partnerId = match.sender_id === myId
@@ -56,7 +76,6 @@ const ChatPage = () => {
       }))
       setMatchProfiles(profiles)
 
-      // Если в URL есть userId — открываем тот чат
       const userIdParam = searchParams.get('userId')
       if (userIdParam) {
         const matchWithUser = matchList.find(m => {
@@ -84,10 +103,10 @@ const ChatPage = () => {
   const handleSelectMatch = async (match) => {
     const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
     setActiveMatch({ ...match, partnerId })
+    setPartnerOnline(false) // ← ДОБАВЛЕНО: сбрасываем статус при смене партнёра
     setLoadingChat(true)
 
     try {
-      // Загружаем историю
       const data = await getChatHistory(partnerId, 1, 50)
       const history = (data.data || data.messages || []).map(msg => ({
         id: msg.id,
@@ -129,7 +148,7 @@ const ChatPage = () => {
     }
   }, [wsMessages, activeMatch, myId])
 
-  // Автоскролл к последнему сообщению
+  // Автоскролл
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
@@ -139,7 +158,6 @@ const ChatPage = () => {
 
     const partnerId = activeMatch.partnerId
     
-    // Оптимистично добавляем своё сообщение
     const myMsg = {
       id: Date.now(),
       content: messageInput,
@@ -153,7 +171,6 @@ const ChatPage = () => {
     setChatMessages(prev => [...prev, myMsg])
     setMessageInput('')
 
-    // Отправляем через WebSocket
     sendMessage(partnerId, messageInput)
   }
 
@@ -177,7 +194,7 @@ const ChatPage = () => {
 
       <div className="flex-1 flex gap-4 p-4 overflow-hidden">
         
-        {/* Sidebar с матчами */}
+        {/* Sidebar */}
         <div
           className="w-64 rounded-xl overflow-hidden flex flex-col shrink-0"
           style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
@@ -263,8 +280,10 @@ const ChatPage = () => {
                   ) : (
                     <span className="text-[#E07B39] text-xs font-medium">
                       {matchProfiles[activeMatch.partnerId] ? 
-                        getInitials(matchProfiles[activeMatch.partnerId].first_name, matchProfiles[activeMatch.partnerId].last_name) 
-                        : '?'
+                        getInitials(
+                          matchProfiles[activeMatch.partnerId].first_name,
+                          matchProfiles[activeMatch.partnerId].last_name
+                        ) : '?'
                       }
                     </span>
                   )}
@@ -276,9 +295,21 @@ const ChatPage = () => {
                       : 'User'
                     }
                   </p>
-                  <p style={{ color: connected ? 'var(--green)' : 'var(--text-muted)' }} className="text-xs">
-                    {connected ? '🟢 Online' : '🔴 Offline'}
-                  </p>
+
+                  {/* ← ИЗМЕНЕНО: было connected, стало partnerOnline */}
+                  <div className="flex items-center gap-1">
+                    <div
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: partnerOnline ? 'var(--green)' : 'var(--text-dim)' }}
+                    />
+                    <p
+                      style={{ color: partnerOnline ? 'var(--green)' : 'var(--text-muted)' }}
+                      className="text-xs"
+                    >
+                      {partnerOnline ? 'Online' : 'Offline'}
+                    </p>
+                  </div>
+
                 </div>
               </div>
               <button
@@ -318,8 +349,9 @@ const ChatPage = () => {
                         color: msg.incoming ? 'var(--text-primary)' : 'white',
                       }}
                     >
-                      <p className="text-sm wrap-break-word">{msg.content}</p>
-                      <p className={`text-xs mt-1 ${msg.incoming ? 'text-(--text-muted)' : 'text-white/70'}`}>
+                      <p className="text-sm break-words">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${msg.incoming ? '' : 'opacity-70'}`}
+                        style={{ color: msg.incoming ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)' }}>
                         {msg.time}
                       </p>
                     </div>
@@ -352,10 +384,9 @@ const ChatPage = () => {
               <button
                 onClick={handleSendMessage}
                 disabled={!connected || !messageInput.trim()}
-                className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors hover:scale-105"
+                className="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
                 style={{
                   backgroundColor: connected ? '#E07B39' : 'var(--bg-input)',
-                  opacity: connected && messageInput.trim() ? 1 : 0.5,
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
