@@ -49,7 +49,7 @@ const ChatPage = () => {
     }
 
     checkOnline() // Сразу при открытии чата
-    const interval = setInterval(checkOnline, 30000) // Каждые 30 сек
+    const interval = setInterval(checkOnline, 10000) // Каждые 10 сек
 
     return () => clearInterval(interval) // Cleanup при смене партнёра
   }, [activeMatch?.partnerId]) // ← Перезапускается при смене партнёра
