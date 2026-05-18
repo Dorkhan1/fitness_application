@@ -18,12 +18,13 @@ export const uploadAvatar = async (file) => {
   })
   return response.data
 }
+
 export const updateProfile = async (data) => {
   const response = await api.put('/profile', data)
   return response.data
 }
+
 export const getUserOnlineStatus = async (userId) => {
-  const response = await instance.get(`/users/${userId}/online`)
+  const response = await api.get(`/users/${userId}/online`)
   return response.data
-  
 }
