@@ -28,7 +28,7 @@ const ProfileSetupPage = () => {
     first_name: '',
     last_name: '',
     age: '',
-    gender: '', // Изменено на пустую строку для корректной работы HTML5 валидации (required)
+    gender: '',
     city: '',
     bio: '',
     fitness_level: 'beginner',
@@ -63,7 +63,7 @@ const ProfileSetupPage = () => {
       })
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка создания профиля')
+      setError(err.response?.data?.error || 'Error creating profile')
     } finally {
       setLoading(false)
     }
@@ -103,12 +103,14 @@ const ProfileSetupPage = () => {
             {/* Name */}
             <div className="grid grid-cols-2 gap-4 anim-fade-up delay-2">
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">First name</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  First name
+                </label>
                 <input
                   type="text"
                   value={form.first_name}
                   onChange={e => setForm({...form, first_name: e.target.value})}
-                  placeholder="Darkhan"
+                  placeholder="John"
                   required
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
@@ -116,12 +118,14 @@ const ProfileSetupPage = () => {
                 />
               </div>
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Last name</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  Last name
+                </label>
                 <input
                   type="text"
                   value={form.last_name}
                   onChange={e => setForm({...form, last_name: e.target.value})}
-                  placeholder="Serikov"
+                  placeholder="Smith"
                   required
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
@@ -133,12 +137,16 @@ const ProfileSetupPage = () => {
             {/* Age & Gender */}
             <div className="grid grid-cols-2 gap-4 anim-fade-up delay-3">
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Age</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  Age
+                </label>
                 <input
                   type="number"
                   value={form.age}
                   onChange={e => setForm({...form, age: e.target.value})}
-                  placeholder="20"
+                  placeholder="25"
+                  min="16"
+                  max="80"
                   required
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
@@ -146,7 +154,9 @@ const ProfileSetupPage = () => {
                 />
               </div>
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Gender</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  Gender
+                </label>
                 <select
                   value={form.gender}
                   onChange={e => setForm({...form, gender: e.target.value})}
@@ -155,7 +165,7 @@ const ProfileSetupPage = () => {
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
                   onBlur={e => e.target.style.borderColor = 'var(--border)'}
                 >
-                  <option value="" disabled hidden>Select gender</option>
+                  <option value="" disabled hidden>Select...</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="other">Other</option>
@@ -165,12 +175,14 @@ const ProfileSetupPage = () => {
 
             {/* City */}
             <div className="anim-fade-up delay-3">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">City</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                City
+              </label>
               <input
                 type="text"
                 value={form.city}
                 onChange={e => setForm({...form, city: e.target.value})}
-                placeholder="Astana"
+                placeholder="Your city"
                 required
                 style={inputStyle}
                 onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
@@ -181,24 +193,32 @@ const ProfileSetupPage = () => {
             {/* Weight & Height */}
             <div className="grid grid-cols-2 gap-4 anim-fade-up delay-4">
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Weight (kg)</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  Weight (kg)
+                </label>
                 <input
                   type="number"
                   value={form.weight}
                   onChange={e => setForm({...form, weight: e.target.value})}
-                  placeholder="75"
+                  placeholder="70"
+                  min="30"
+                  max="200"
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
                   onBlur={e => e.target.style.borderColor = 'var(--border)'}
                 />
               </div>
               <div>
-                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Height (cm)</label>
+                <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                  Height (cm)
+                </label>
                 <input
                   type="number"
                   value={form.height}
                   onChange={e => setForm({...form, height: e.target.value})}
-                  placeholder="180"
+                  placeholder="175"
+                  min="100"
+                  max="250"
                   style={inputStyle}
                   onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
                   onBlur={e => e.target.style.borderColor = 'var(--border)'}
@@ -208,7 +228,9 @@ const ProfileSetupPage = () => {
 
             {/* Fitness level */}
             <div className="anim-fade-up delay-4">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">Fitness level</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">
+                Fitness level
+              </label>
               <div className="grid grid-cols-3 gap-3">
                 {['beginner', 'intermediate', 'advanced'].map(level => (
                   <button
@@ -230,7 +252,12 @@ const ProfileSetupPage = () => {
 
             {/* Sports */}
             <div className="anim-fade-up delay-5">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">Sports</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">
+                Sports
+                <span style={{ color: 'var(--text-dim)' }} className="ml-2 normal-case">
+                  — pick all you enjoy
+                </span>
+              </label>
               <div className="flex flex-wrap gap-2">
                 {SPORTS.map(sport => (
                   <button
@@ -252,7 +279,12 @@ const ProfileSetupPage = () => {
 
             {/* Availability */}
             <div className="anim-fade-up delay-5">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">Availability</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-3">
+                Availability
+                <span style={{ color: 'var(--text-dim)' }} className="ml-2 normal-case">
+                  — when can you train?
+                </span>
+              </label>
               <div className="flex flex-wrap gap-2">
                 {DAYS.map(day => (
                   <button
@@ -274,12 +306,14 @@ const ProfileSetupPage = () => {
 
             {/* Goal */}
             <div className="anim-fade-up delay-6">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Goal</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                Goal
+              </label>
               <input
                 type="text"
                 value={form.goal}
                 onChange={e => setForm({...form, goal: e.target.value})}
-                placeholder="improve_endurance"
+                placeholder="e.g. lose weight, build strength, run a marathon"
                 style={inputStyle}
                 onFocus={e => e.target.style.borderColor = 'rgba(224,123,57,0.5)'}
                 onBlur={e => e.target.style.borderColor = 'var(--border)'}
@@ -288,11 +322,13 @@ const ProfileSetupPage = () => {
 
             {/* Bio */}
             <div className="anim-fade-up delay-6">
-              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">Bio</label>
+              <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
+                Bio
+              </label>
               <textarea
                 value={form.bio}
                 onChange={e => setForm({...form, bio: e.target.value})}
-                placeholder="Tell us about yourself..."
+                placeholder="Tell others a bit about yourself and what kind of training partner you're looking for..."
                 rows={3}
                 style={{
                   ...inputStyle,
@@ -308,7 +344,8 @@ const ProfileSetupPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-[#E07B39] hover:bg-[#c96d2e] text-white font-medium text-sm rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed anim-fade-up delay-7"
+              className="w-full h-11 text-white font-medium text-sm rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed anim-fade-up delay-7"
+              style={{ background: 'linear-gradient(to right, #E07B39, #c96d2e)' }}
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -317,7 +354,7 @@ const ProfileSetupPage = () => {
                   </svg>
                   Saving...
                 </span>
-              ) : 'Complete setup'}
+              ) : 'Complete setup →'}
             </button>
 
           </form>

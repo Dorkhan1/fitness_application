@@ -13,6 +13,7 @@ const Navbar = ({ activePage }) => {
   const [notifications, setNotifications] = useState([])
   const [showNotifs, setShowNotifs] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  const [showMobileMenu, setShowMobileMenu] = useState(false) // ← ДОБАВЛЕНО
   const notifRef = useRef(null)
   const menuRef = useRef(null)
 
@@ -61,10 +62,16 @@ const Navbar = ({ activePage }) => {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
+  // ← ДОБАВЛЕНО: Закрываем мобильное меню при навигации
+  const handleNavigate = (path) => {
+    navigate(path)
+    setShowMobileMenu(false)
+  }
+
   const handleNotifClick = async (notif) => {
     try {
       await markAsRead(notif.id)
-      setNotifications(prev => prev.map(n => n.id === notif.id ? {...n, is_read: true} : n))
+      setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n))
       setShowNotifs(false)
       if (notif.type === 'match') navigate('/chat')
       if (notif.type === 'message') navigate('/chat')
@@ -75,7 +82,7 @@ const Navbar = ({ activePage }) => {
   const handleMarkAll = async () => {
     try {
       await markAllAsRead()
-      setNotifications(prev => prev.map(n => ({...n, is_read: true})))
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
     } catch (e) {}
   }
 
@@ -94,7 +101,6 @@ const Navbar = ({ activePage }) => {
     const date = new Date(dateStr)
     const now = new Date()
     const diff = Math.floor((now - date) / 1000)
-    
     if (diff < 60) return 'Just now'
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
@@ -102,9 +108,9 @@ const Navbar = ({ activePage }) => {
   }
 
   const navItems = [
-    { 
-      page: 'home', 
-      label: 'Home', 
+    {
+      page: 'home',
+      label: 'Home',
       path: '/',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -113,9 +119,9 @@ const Navbar = ({ activePage }) => {
         </svg>
       )
     },
-    { 
-      page: 'friends', 
-      label: 'Friends', 
+    {
+      page: 'friends',
+      label: 'Friends',
       path: '/friends',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -126,9 +132,9 @@ const Navbar = ({ activePage }) => {
         </svg>
       )
     },
-    { 
-      page: 'activities', 
-      label: 'Activities', 
+    {
+      page: 'activities',
+      label: 'Activities',
       path: '/activities',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -139,9 +145,9 @@ const Navbar = ({ activePage }) => {
         </svg>
       )
     },
-    { 
-      page: 'chat', 
-      label: 'Messages', 
+    {
+      page: 'chat',
+      label: 'Messages',
       path: '/chat',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -149,9 +155,9 @@ const Navbar = ({ activePage }) => {
         </svg>
       )
     },
-    { 
-      page: 'ai', 
-      label: 'AI Coach', 
+    {
+      page: 'ai',
+      label: 'AI Coach',
       path: '/ai',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -161,9 +167,9 @@ const Navbar = ({ activePage }) => {
         </svg>
       )
     },
-    { 
-      page: 'profile', 
-      label: 'Profile', 
+    {
+      page: 'profile',
+      label: 'Profile',
       path: '/profile/me',
       icon: (color) => (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
@@ -175,263 +181,315 @@ const Navbar = ({ activePage }) => {
   ]
 
   return (
-    <nav
-      className="sticky top-0 z-50 backdrop-blur-md"
-      style={{
-        backgroundColor: theme === 'light' 
-          ? 'rgba(255, 255, 255, 0.9)' 
-          : 'rgba(20, 20, 20, 0.9)',
-        borderBottom: '1px solid var(--border)',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-      }}
-    >
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-        
-        {/* Logo + Brand */}
-        <div
-          className="flex items-center gap-3 cursor-pointer group"
-          onClick={() => navigate('/')}
-        >
-          <div 
-            className="w-9 h-9 rounded-lg flex items-center justify-center group-hover:scale-110 transition-all shadow-md"
-            style={{
-              background: 'linear-gradient(135deg, #E07B39 0%, #c96d2e 100%)',
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="white" strokeWidth="2.5">
-              <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-            </svg>
-          </div>
-          <div className="hidden sm:flex flex-col">
-            <span style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">FitMatch</span>
-            <span style={{ color: 'var(--text-dim)' }} className="text-xs">Fitness Partner</span>
-          </div>
-        </div>
+    <>
+      <nav
+        className="sticky top-0 z-50 backdrop-blur-md"
+        style={{
+          backgroundColor: theme === 'light'
+            ? 'rgba(255, 255, 255, 0.9)'
+            : 'rgba(20, 20, 20, 0.9)',
+          borderBottom: '1px solid var(--border)',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
 
-        {/* Desktop Navigation */}
-        <div className="hidden lg:flex items-center gap-0.5">
-          {navItems.map(item => {
-            const isActive = activePage === item.page
-            return (
+          {/* Logo */}
+          <div
+            className="flex items-center gap-3 cursor-pointer group"
+            onClick={() => navigate('/')}
+          >
+            <div
+              className="w-9 h-9 rounded-lg flex items-center justify-center group-hover:scale-110 transition-all shadow-md"
+              style={{ background: 'linear-gradient(135deg, #E07B39 0%, #c96d2e 100%)' }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="white" strokeWidth="2.5">
+                <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+            </div>
+            <div className="hidden sm:flex flex-col">
+              <span style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">FitMatch</span>
+              <span style={{ color: 'var(--text-dim)' }} className="text-xs">Fitness Partner</span>
+            </div>
+          </div>
+
+          {/* Desktop Navigation */}
+          <div className="hidden lg:flex items-center gap-0.5">
+            {navItems.map(item => {
+              const isActive = activePage === item.page
+              return (
+                <button
+                  key={item.page}
+                  onClick={() => navigate(item.path)}
+                  className="relative px-4 py-2 rounded-lg text-sm font-medium transition-all hover:scale-105"
+                  style={{
+                    color: isActive ? '#E07B39' : 'var(--text-secondary)',
+                    backgroundColor: isActive ? 'var(--accent-bg)' : 'transparent',
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    {item.icon(isActive ? '#E07B39' : 'var(--text-secondary)')}
+                    <span className="hidden xl:inline">{item.label}</span>
+                  </span>
+                  {isActive && (
+                    <div
+                      className="absolute bottom-0 left-0 right-0 h-1 rounded-t-full"
+                      style={{ background: 'linear-gradient(90deg, transparent, #E07B39, transparent)' }}
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Right side */}
+          <div className="flex items-center gap-1.5">
+
+            {/* Notifications */}
+            <div className="relative" ref={notifRef}>
               <button
-                key={item.page}
-                onClick={() => navigate(item.path)}
-                className="relative px-4 py-2 rounded-lg text-sm font-medium transition-all hover:scale-105 group"
+                onClick={() => setShowNotifs(!showNotifs)}
+                className="relative p-2 rounded-lg transition-all hover:scale-110 active:scale-95"
                 style={{
-                  color: isActive ? '#E07B39' : 'var(--text-secondary)',
-                  backgroundColor: isActive ? 'var(--accent-bg)' : 'transparent',
+                  color: showNotifs ? '#E07B39' : 'var(--text-secondary)',
+                  backgroundColor: showNotifs ? 'var(--accent-bg)' : 'transparent',
                 }}
-                title={item.label}
               >
-                <span className="flex items-center gap-2">
-                  {item.icon(isActive ? '#E07B39' : 'var(--text-secondary)')}
-                  <span className="hidden xl:inline">{item.label}</span>
-                </span>
-                {isActive && (
-                  <div
-                    className="absolute bottom-0 left-0 right-0 h-1 rounded-t-full"
-                    style={{
-                      background: 'linear-gradient(90deg, transparent, #E07B39, transparent)',
-                    }}
-                  />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                {unreadCount > 0 && (
+                  <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#E05555] text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </div>
                 )}
               </button>
-            )
-          })}
-        </div>
 
-        {/* Right side actions */}
-        <div className="flex items-center gap-1.5">
-          
-          {/* Notifications */}
-          <div className="relative" ref={notifRef}>
-            <button
-              onClick={() => setShowNotifs(!showNotifs)}
-              className="relative p-2 rounded-lg transition-all hover:scale-110 active:scale-95 group"
-              style={{
-                color: showNotifs ? '#E07B39' : 'var(--text-secondary)',
-                backgroundColor: showNotifs ? 'var(--accent-bg)' : 'transparent',
-              }}
-              title="Notifications"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-              </svg>
-              {unreadCount > 0 && (
-                <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#E05555] text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </div>
-              )}
-            </button>
-
-            {/* Notifications Dropdown */}
-            {showNotifs && (
-              <div
-                className="absolute right-0 top-14 w-96 rounded-xl shadow-2xl overflow-hidden anim-scale-in"
-                style={{
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                {/* Header */}
+              {showNotifs && (
                 <div
-                  className="flex items-center justify-between p-4 border-b"
-                  style={{ borderColor: 'var(--border)' }}
+                  className="absolute right-0 top-14 w-80 rounded-xl shadow-2xl overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
                 >
-                  <div className="flex items-center gap-2">
-                    <h3 style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">
-                      Notifications
-                    </h3>
+                  <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex items-center gap-2">
+                      <h3 style={{ color: 'var(--text-primary)' }} className="font-bold text-sm">Notifications</h3>
+                      {unreadCount > 0 && (
+                        <span className="bg-[#E07B39] text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </div>
                     {unreadCount > 0 && (
-                      <span className="bg-[#E07B39] text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                        {unreadCount}
-                      </span>
+                      <button onClick={handleMarkAll} className="text-[#E07B39] text-xs font-semibold">
+                        Mark all
+                      </button>
                     )}
                   </div>
-                  {unreadCount > 0 && (
-                    <button
-                      onClick={handleMarkAll}
-                      className="text-[#E07B39] text-xs font-semibold hover:text-[#c96d2e] transition-colors"
-                    >
-                      Mark all
-                    </button>
-                  )}
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-10 text-center">
+                        <div className="text-4xl mb-2">🔔</div>
+                        <p style={{ color: 'var(--text-dim)' }} className="text-sm">No notifications yet</p>
+                      </div>
+                    ) : (
+                      notifications.map(notif => (
+                        <button
+                          key={notif.id}
+                          onClick={() => handleNotifClick(notif)}
+                          className="w-full px-4 py-3 flex items-start gap-3 text-left border-b last:border-0"
+                          style={{
+                            backgroundColor: !notif.is_read ? 'var(--bg-input)' : 'transparent',
+                            borderColor: 'var(--border)',
+                            opacity: !notif.is_read ? 1 : 0.7,
+                          }}
+                        >
+                          <span className="text-lg shrink-0 mt-0.5">{getNotifIcon(notif.type)}</span>
+                          <div className="flex-1 min-w-0">
+                            <p style={{ color: 'var(--text-primary)' }} className="text-sm font-semibold">{notif.title}</p>
+                            <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 line-clamp-2">{notif.body}</p>
+                            <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1">{formatTime(notif.created_at)}</p>
+                          </div>
+                          {!notif.is_read && (
+                            <div className="w-2 h-2 rounded-full bg-[#E07B39] shrink-0 mt-1.5 animate-pulse" />
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </div>
+              )}
+            </div>
 
-                {/* Notifications List */}
-                <div className="max-h-96 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <div className="px-4 py-12 text-center">
-                      <div className="text-5xl mb-3">🔔</div>
-                      <p style={{ color: 'var(--text-dim)' }} className="text-sm">No notifications yet</p>
-                    </div>
-                  ) : (
-                    notifications.map((notif, index) => (
-                      <button
-                        key={notif.id}
-                        onClick={() => handleNotifClick(notif)}
-                        className="w-full px-4 py-3 flex items-start gap-3 transition-colors text-left border-b last:border-0 hover:opacity-100"
-                        style={{
-                          backgroundColor: !notif.is_read ? 'var(--bg-input)' : 'transparent',
-                          borderColor: 'var(--border)',
-                          opacity: !notif.is_read ? 1 : 0.7,
-                        }}
-                      >
-                        <span className="text-lg shrink-0 mt-0.5">{getNotifIcon(notif.type)}</span>
-                        <div className="flex-1 min-w-0">
-                          <p style={{ color: 'var(--text-primary)' }} className="text-sm font-semibold">
-                            {notif.title}
-                          </p>
-                          <p style={{ color: 'var(--text-muted)' }} className="text-xs mt-0.5 line-clamp-2">
-                            {notif.body}
-                          </p>
-                          <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1.5">
-                            {formatTime(notif.created_at)}
-                          </p>
-                        </div>
-                        {!notif.is_read && (
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#E07B39] shrink-0 mt-1.5 animate-pulse"></div>
-                        )}
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+            {/* Theme Toggle */}
+            <ThemeToggle />
 
-          {/* Theme Toggle */}
-          <ThemeToggle />
-
-          {/* User Menu */}
-          <div className="relative" ref={menuRef}>
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="p-2 rounded-lg transition-all hover:scale-110 group"
-              style={{
-                color: showMenu ? '#E07B39' : 'var(--text-secondary)',
-                backgroundColor: showMenu ? 'var(--accent-bg)' : 'transparent',
-              }}
-              title="Menu"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="1"/>
-                <circle cx="19" cy="12" r="1"/>
-                <circle cx="5" cy="12" r="1"/>
-              </svg>
-            </button>
-
-            {/* User Menu Dropdown */}
-            {showMenu && (
-              <div
-                className="absolute right-0 top-14 w-52 rounded-xl shadow-2xl overflow-hidden anim-scale-in"
+            {/* User Menu (desktop) */}
+            <div className="relative hidden lg:block" ref={menuRef}>
+              <button
+                onClick={() => setShowMenu(!showMenu)}
+                className="p-2 rounded-lg transition-all hover:scale-110"
                 style={{
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
+                  color: showMenu ? '#E07B39' : 'var(--text-secondary)',
+                  backgroundColor: showMenu ? 'var(--accent-bg)' : 'transparent',
                 }}
               >
-                <button
-                  onClick={() => {
-                    navigate('/profile/me')
-                    setShowMenu(false)
-                  }}
-                  className="w-full px-4 py-3 text-left text-sm font-semibold transition-colors border-b flex items-center gap-3"
-                  style={{
-                    color: 'var(--text-primary)',
-                    borderColor: 'var(--border)',
-                    backgroundColor: 'transparent',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-input)'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
-                  </svg>
-                  My Profile
-                </button>
-                
-                <button
-                  onClick={handleLogout}
-                  className="w-full px-4 py-3 text-left text-sm font-semibold transition-colors flex items-center gap-3"
-                  style={{
-                    color: '#E05555',
-                    backgroundColor: 'transparent',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(224, 85, 85, 0.1)'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <polyline points="16 17 21 12 16 7"/>
-                    <line x1="21" y1="12" x2="9" y2="12"/>
-                  </svg>
-                  Logout
-                </button>
-              </div>
-            )}
-          </div>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="19" cy="12" r="1"/>
+                  <circle cx="5" cy="12" r="1"/>
+                </svg>
+              </button>
 
-          {/* Mobile Menu Button */}
-          <button
-            className="lg:hidden p-2 rounded-lg transition-all"
-            style={{ color: 'var(--text-secondary)' }}
-            title="Navigation"
-            onClick={() => {
-              // TODO: Открыть мобильное меню
+              {showMenu && (
+                <div
+                  className="absolute right-0 top-14 w-52 rounded-xl shadow-2xl overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                >
+                  <button
+                    onClick={() => { navigate('/profile/me'); setShowMenu(false) }}
+                    className="w-full px-4 py-3 text-left text-sm font-semibold border-b flex items-center gap-3"
+                    style={{ color: 'var(--text-primary)', borderColor: 'var(--border)' }}
+                    onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-input)'}
+                    onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    My Profile
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full px-4 py-3 text-left text-sm font-semibold flex items-center gap-3"
+                    style={{ color: '#E05555' }}
+                    onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(224,85,85,0.1)'}
+                    onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                      <polyline points="16 17 21 12 16 7"/>
+                      <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* ← Мобильная кнопка бургер */}
+            <button
+              className="lg:hidden p-2 rounded-lg transition-all"
+              style={{
+                color: showMobileMenu ? '#E07B39' : 'var(--text-secondary)',
+                backgroundColor: showMobileMenu ? 'var(--accent-bg)' : 'transparent',
+              }}
+              onClick={() => setShowMobileMenu(!showMobileMenu)}
+            >
+              {showMobileMenu ? (
+                // Крестик когда открыто
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              ) : (
+                // Бургер когда закрыто
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="3" y1="12" x2="21" y2="12"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* ← МОБИЛЬНОЕ МЕНЮ - полноэкранное снизу */}
+      {showMobileMenu && (
+        <>
+          {/* Затемнение фона */}
+          <div
+            className="fixed inset-0 z-40 lg:hidden"
+            style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+            onClick={() => setShowMobileMenu(false)}
+          />
+
+          {/* Само меню снизу */}
+          <div
+            className="fixed bottom-0 left-0 right-0 z-50 lg:hidden rounded-t-2xl overflow-hidden"
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              boxShadow: '0 -8px 32px rgba(0,0,0,0.2)',
             }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="3" y1="12" x2="21" y2="12"/>
-              <line x1="3" y1="6" x2="21" y2="6"/>
-              <line x1="3" y1="18" x2="21" y2="18"/>
-            </svg>
-          </button>
-        </div>
+            {/* Ручка для свайпа */}
+            <div className="flex justify-center pt-3 pb-2">
+              <div
+                className="w-10 h-1 rounded-full"
+                style={{ backgroundColor: 'var(--border)' }}
+              />
+            </div>
 
-      </div>
-    </nav>
+            {/* Навигационные пункты */}
+            <div className="px-4 pb-2">
+              {navItems.map(item => {
+                const isActive = activePage === item.page
+                return (
+                  <button
+                    key={item.page}
+                    onClick={() => handleNavigate(item.path)}
+                    className="w-full flex items-center gap-4 px-4 py-3.5 rounded-xl mb-1 transition-all active:scale-98"
+                    style={{
+                      backgroundColor: isActive ? 'var(--accent-bg)' : 'transparent',
+                      color: isActive ? '#E07B39' : 'var(--text-primary)',
+                    }}
+                  >
+                    {item.icon(isActive ? '#E07B39' : 'var(--text-secondary)')}
+                    <span className="text-sm font-medium">{item.label}</span>
+                    {isActive && (
+                      <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#E07B39]" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Разделитель */}
+            <div className="mx-4 my-2" style={{ borderTop: '1px solid var(--border)' }} />
+
+            {/* Профиль и Выход */}
+            <div className="px-4 pb-8">
+              <button
+                onClick={() => handleNavigate('/profile/me')}
+                className="w-full flex items-center gap-4 px-4 py-3.5 rounded-xl mb-1 transition-all"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span className="text-sm font-medium">My Profile</span>
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all"
+                style={{ color: '#E05555' }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span className="text-sm font-medium">Logout</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   )
 }
 

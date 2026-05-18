@@ -9,24 +9,33 @@ const RegisterPage = () => {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [focusedField, setFocusedField] = useState(null) // ← для подсветки
 
   const { login } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
-  e.preventDefault()
-  setError('')
-  setLoading(true)
-  try {
-    const data = await registerUser(email, password)
-    login(data) // передаём весь объект
-    navigate('/profile/setup')
-  } catch (err) {
-    setError(err.response?.data?.error || 'Ошибка регистрации')
-  } finally {
-    setLoading(false)
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const data = await registerUser(email, password)
+      login(data)
+      navigate('/profile/setup')
+    } catch (err) {
+      setError(err.response?.data?.error || 'Registration error')
+    } finally {
+      setLoading(false)
+    }
   }
-}
+
+  const getFieldStyle = (field) => ({
+    backgroundColor: 'var(--bg-input)',
+    border: `1px solid ${focusedField === field ? 'rgba(224,123,57,0.6)' : 'var(--border)'}`,
+    boxShadow: focusedField === field ? '0 0 0 3px rgba(224,123,57,0.08)' : 'none',
+    transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+  })
 
   return (
     <div className="min-h-screen relative" style={{ backgroundColor: 'var(--bg-primary)' }}>
@@ -104,16 +113,10 @@ const RegisterPage = () => {
                 <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
                   Email
                 </label>
-                <div
-                  className="rounded-lg px-4 h-11 flex items-center gap-3 transition-colors"
-                  style={{
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border)',
-                  }}
-                  onFocus={e => e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'}
-                  onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.8">
+                <div className="rounded-lg px-4 h-11 flex items-center gap-3" style={getFieldStyle('email')}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke={focusedField === 'email' ? '#E07B39' : 'var(--text-muted)'}
+                    strokeWidth="1.8" style={{ transition: 'stroke 0.2s', flexShrink: 0 }}>
                     <rect x="2" y="4" width="20" height="16" rx="2"/>
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                   </svg>
@@ -121,11 +124,19 @@ const RegisterPage = () => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="user@gmail.com"
+                    onFocus={() => setFocusedField('email')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="yourname@gmail.com"
                     required
                     className="flex-1 bg-transparent text-sm outline-none"
                     style={{ color: 'var(--text-primary)' }}
                   />
+                  {/* Галочка если заполнено */}
+                  {email && email.includes('@') && (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4CAF82" strokeWidth="2.5">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  )}
                 </div>
               </div>
 
@@ -134,35 +145,86 @@ const RegisterPage = () => {
                 <label style={{ color: 'var(--text-muted)' }} className="block text-xs uppercase tracking-wider mb-2">
                   Password
                 </label>
-                <div
-                  className="rounded-lg px-4 h-11 flex items-center gap-3 transition-colors"
-                  style={{
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border)',
-                  }}
-                  onFocus={e => e.currentTarget.style.borderColor = 'rgba(224,123,57,0.5)'}
-                  onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.8">
+                <div className="rounded-lg px-4 h-11 flex items-center gap-3" style={getFieldStyle('password')}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke={focusedField === 'password' ? '#E07B39' : 'var(--text-muted)'}
+                    strokeWidth="1.8" style={{ transition: 'stroke 0.2s', flexShrink: 0 }}>
                     <rect x="3" y="11" width="18" height="11" rx="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                   </svg>
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    onFocus={() => setFocusedField('password')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="Minimum 8 characters"
                     required
                     className="flex-1 bg-transparent text-sm outline-none"
                     style={{ color: 'var(--text-primary)' }}
                   />
+                  {/* Кнопка показать/скрыть пароль */}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{ color: 'var(--text-dim)', flexShrink: 0 }}
+                    className="hover:text-[#E07B39] transition-colors"
+                  >
+                    {showPassword ? (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                      </svg>
+                    ) : (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    )}
+                  </button>
                 </div>
+
+                {/* Индикатор силы пароля */}
+                {password.length > 0 && (
+                  <div className="mt-2">
+                    <div className="flex gap-1 mb-1">
+                      {[1, 2, 3, 4].map(i => (
+                        <div
+                          key={i}
+                          className="h-1 flex-1 rounded-full transition-all duration-300"
+                          style={{
+                            backgroundColor:
+                              password.length < 6 && i <= 1 ? '#E05555' :
+                              password.length < 8 && i <= 2 ? '#E07B39' :
+                              password.length >= 8 && i <= 3 ? '#4CAF82' :
+                              password.length >= 10 && i <= 4 ? '#4CAF82' :
+                              'var(--border)',
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <p style={{
+                      color:
+                        password.length < 6 ? '#E05555' :
+                        password.length < 8 ? '#E07B39' :
+                        '#4CAF82',
+                      fontSize: '11px',
+                    }}>
+                      {password.length < 6 ? 'Too short' :
+                       password.length < 8 ? 'Almost there' :
+                       password.length >= 10 ? 'Strong password' :
+                       'Good password'}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-[#E07B39] hover:bg-[#c96d2e] text-white font-medium text-sm rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-11 text-white font-medium text-sm rounded-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: 'linear-gradient(to right, #E07B39, #c96d2e)' }}
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -171,7 +233,7 @@ const RegisterPage = () => {
                     </svg>
                     Creating account...
                   </span>
-                ) : 'Create account'}
+                ) : 'Create account →'}
               </button>
             </form>
 
@@ -184,7 +246,7 @@ const RegisterPage = () => {
 
             <p style={{ color: 'var(--text-muted)' }} className="text-center text-sm anim-fade-up delay-5">
               Already have an account?{' '}
-              <Link to="/login" className="text-[#E07B39] hover:text-[#c96d2e] transition-colors">
+              <Link to="/login" className="text-[#E07B39] hover:text-[#c96d2e] transition-colors font-medium">
                 Sign in
               </Link>
             </p>

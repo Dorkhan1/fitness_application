@@ -219,7 +219,7 @@ const HomePage = () => {
                           {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
                         </span>
                       )}
-                      <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#4CAF82] rounded-full border-2" style={{ borderColor: 'var(--bg-secondary)' }}></div>
+                      
                     </button>
                     <span style={{ color: 'var(--text-muted)' }} className="text-xs">
                       {profile?.first_name || '...'}
