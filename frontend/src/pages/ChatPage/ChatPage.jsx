@@ -19,10 +19,11 @@ const ChatPage = () => {
   const [messageInput, setMessageInput] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadingChat, setLoadingChat] = useState(false)
-  const [onlineStatuses, setOnlineStatuses] = useState({}) // ← Храним статусы для всех партнеров
+  const [onlineStatuses, setOnlineStatuses] = useState({})
+  const [showSidebar, setShowSidebar] = useState(true) // ← мобильное переключение
   const messagesEndRef = useRef(null)
   const [myId, setMyId] = useState(null)
-  const pollingIntervalRef = useRef(null) // ← Для управления polling'ом
+  const pollingIntervalRef = useRef(null)
 
   // ─── Decode JWT ────────────────────────────────────────────
   useEffect(() => {
@@ -30,27 +31,22 @@ const ChatPage = () => {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]))
         setMyId(payload.user_id)
-      } catch (e) {
-        console.error('Failed to decode token:', e)
-      }
+      } catch (e) {}
     }
   }, [token])
 
-  // ─── Polling онлайн статусов ДЛЯ АКТИВНОГО ЧАТА ───────────
-  // Проверяем каждые 5 секунд (быстрее чем 10 для более живого ощущения)
+  // ─── Polling онлайн статуса ────────────────────────────────
   useEffect(() => {
     if (!activeMatch?.partnerId) return
 
     const checkOnlineStatus = async () => {
       try {
         const data = await getUserOnlineStatus(activeMatch.partnerId)
-        // Бэкенд возвращает { online: true/false, user_id: "..." }
         setOnlineStatuses(prev => ({
           ...prev,
           [activeMatch.partnerId]: data.online === true
         }))
-      } catch (err) {
-        console.error('Failed to check online status:', err)
+      } catch {
         setOnlineStatuses(prev => ({
           ...prev,
           [activeMatch.partnerId]: false
@@ -58,21 +54,15 @@ const ChatPage = () => {
       }
     }
 
-    // Проверяем сразу при открытии чата
     checkOnlineStatus()
-
-    // Потом проверяем каждые 5 секунд
-    // (Redis в бэке обновляется быстро, не нужно часто)
     pollingIntervalRef.current = setInterval(checkOnlineStatus, 5000)
 
     return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current)
-      }
+      if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current)
     }
   }, [activeMatch?.partnerId])
 
-  // ─── Загрузка матчей и профилей ────────────────────────────
+  // ─── Загрузка матчей ───────────────────────────────────────
   const fetchMatches = async () => {
     setLoading(true)
     try {
@@ -80,24 +70,18 @@ const ChatPage = () => {
       const matchList = data.matches || []
       setMatches(matchList)
 
-      // Загружаем профили всех партнеров
       const profiles = {}
       const statuses = {}
 
       await Promise.all(
         matchList.map(async (match) => {
           const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
-
           try {
-            // Загружаем профиль
             const profile = await getUserProfile(partnerId)
             profiles[partnerId] = profile
-
-            // Загружаем онлайн статус
             const onlineData = await getUserOnlineStatus(partnerId)
             statuses[partnerId] = onlineData.online === true
-          } catch (e) {
-            console.error('Error loading profile or status:', e)
+          } catch {
             statuses[partnerId] = false
           }
         })
@@ -106,7 +90,6 @@ const ChatPage = () => {
       setMatchProfiles(profiles)
       setOnlineStatuses(statuses)
 
-      // Если в URL передан userId — открываем тот чат
       const userIdParam = searchParams.get('userId')
       if (userIdParam) {
         const matchWithUser = matchList.find(m => {
@@ -125,18 +108,16 @@ const ChatPage = () => {
   }
 
   useEffect(() => {
-    if (myId) {
-      fetchMatches()
-    }
+    if (myId) fetchMatches()
   }, [myId])
 
-  // ─── Выбор матча и загрузка истории ─────────────────────────
+  // ─── Выбор чата ───────────────────────────────────────────
   const handleSelectMatch = async (match) => {
     const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
-
     setActiveMatch({ ...match, partnerId })
     setChatMessages([])
     setLoadingChat(true)
+    setShowSidebar(false) // ← на мобиле скрываем список, показываем чат
 
     try {
       const data = await getChatHistory(partnerId, 1, 50)
@@ -151,59 +132,44 @@ const ChatPage = () => {
         }),
       }))
       setChatMessages(history)
-    } catch (err) {
-      console.error('Error loading chat history:', err)
+    } catch {
       setChatMessages([])
     } finally {
       setLoadingChat(false)
     }
   }
 
-  // ─── Входящие WebSocket сообщения ──────────────────────────
+  // ─── WebSocket сообщения ───────────────────────────────────
   useEffect(() => {
     if (wsMessages.length === 0 || !activeMatch) return
-
     const lastMsg = wsMessages[wsMessages.length - 1]
     const partnerId = activeMatch.partnerId
-
-    // Проверяем что сообщение от текущего партнера
     if (lastMsg.sender_id === partnerId || lastMsg.receiver_id === partnerId) {
-      setChatMessages(prev => [
-        ...prev,
-        {
-          id: lastMsg.id || Date.now(),
-          content: lastMsg.content,
-          incoming: lastMsg.sender_id !== myId,
-          sender_id: lastMsg.sender_id,
-          time: new Date().toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        },
-      ])
+      setChatMessages(prev => [...prev, {
+        id: lastMsg.id || Date.now(),
+        content: lastMsg.content,
+        incoming: lastMsg.sender_id !== myId,
+        sender_id: lastMsg.sender_id,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      }])
     }
   }, [wsMessages, activeMatch, myId])
 
-  // ─── Автоскролл к последнему сообщению ────────────────────
+  // ─── Автоскролл ───────────────────────────────────────────
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
-  // ─── Отправка сообщения ───────────────────────────────────
+  // ─── Отправка ─────────────────────────────────────────────
   const handleSendMessage = () => {
     if (!messageInput.trim() || !activeMatch || !connected) return
-
     const myMsg = {
       id: Date.now(),
       content: messageInput,
       incoming: false,
       sender_id: myId,
-      time: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
-
     setChatMessages(prev => [...prev, myMsg])
     sendMessage(activeMatch.partnerId, messageInput)
     setMessageInput('')
@@ -212,7 +178,6 @@ const ChatPage = () => {
   const getInitials = (first, last) =>
     `${first?.[0] || ''}${last?.[0] || ''}`.toUpperCase()
 
-  // ─── Loading state ─────────────────────────────────────────
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-primary)' }}>
@@ -224,17 +189,29 @@ const ChatPage = () => {
     )
   }
 
-  // ─── Main render ───────────────────────────────────────────
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-primary)' }}>
+    <div
+      className="flex flex-col"
+      style={{
+        backgroundColor: 'var(--bg-primary)',
+        height: '100dvh', // ← dvh корректно работает на мобиле (учитывает клавиатуру)
+      }}
+    >
       <Navbar activePage="chat" />
 
-      <div className="flex-1 flex gap-4 p-4 overflow-hidden">
+      <div className="flex-1 flex overflow-hidden">
 
-        {/* ── Sidebar с матчами ── */}
+        {/* ── SIDEBAR ── */}
+        {/* На мобиле показываем только если showSidebar=true или нет активного чата */}
         <div
-          className="w-64 rounded-xl overflow-hidden flex flex-col shrink-0"
-          style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          className={`
+            flex flex-col shrink-0
+            ${activeMatch
+              ? 'hidden md:flex md:w-64'  // ← на мобиле скрыт если открыт чат
+              : 'flex w-full md:w-64'      // ← на мобиле полная ширина если нет чата
+            }
+          `}
+          style={{ backgroundColor: 'var(--bg-card)', borderRight: '1px solid var(--border)' }}
         >
           <div className="p-4 border-b" style={{ borderColor: 'var(--border)' }}>
             <p style={{ color: 'var(--text-muted)' }} className="text-xs uppercase tracking-wider">
@@ -244,9 +221,11 @@ const ChatPage = () => {
 
           <div className="flex-1 overflow-y-auto">
             {matches.length === 0 ? (
-              <div className="p-4 text-center">
-                <p style={{ color: 'var(--text-muted)' }} className="text-xs">
-                  No matches yet
+              <div className="p-8 text-center">
+                <div className="text-4xl mb-3">💬</div>
+                <p style={{ color: 'var(--text-muted)' }} className="text-sm">No matches yet</p>
+                <p style={{ color: 'var(--text-dim)' }} className="text-xs mt-1">
+                  Start swiping to find partners
                 </p>
               </div>
             ) : (
@@ -254,41 +233,40 @@ const ChatPage = () => {
                 const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
                 const profile = matchProfiles[partnerId]
                 const isActive = activeMatch?.id === match.id
-                const isOnline = onlineStatuses[partnerId] === true // ← Берём статус из state
+                const isOnline = onlineStatuses[partnerId] === true
 
                 return (
                   <button
                     key={match.id}
                     onClick={() => handleSelectMatch(match)}
-                    className="w-full p-3 text-left border-b transition-colors hover:opacity-80"
+                    className="w-full p-4 text-left border-b transition-all hover:opacity-80 active:scale-[0.98]"
                     style={{
                       borderColor: 'var(--border)',
                       backgroundColor: isActive ? 'var(--bg-input)' : 'transparent',
                     }}
                   >
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 relative"
-                        style={{
-                          backgroundColor: 'var(--accent-bg)',
-                          border: '1.5px solid #E07B39',
-                        }}
-                      >
-                        {profile?.avatar_url ? (
-                          <img
-                            src={profile.avatar_url}
-                            alt="avatar"
-                            className="w-full h-full object-cover rounded-full"
-                          />
-                        ) : (
-                          <span className="text-[#E07B39] text-xs font-medium">
-                            {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
-                          </span>
-                        )}
-
-                        {/* ← Онлайн точка в sidebar */}
+                      {/* Аватар */}
+                      <div className="relative shrink-0">
                         <div
-                          className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2"
+                          className="w-12 h-12 rounded-full flex items-center justify-center"
+                          style={{
+                            backgroundColor: 'var(--accent-bg)',
+                            border: '1.5px solid #E07B39',
+                          }}
+                        >
+                          {profile?.avatar_url ? (
+                            <img src={profile.avatar_url} alt="avatar"
+                              className="w-full h-full object-cover rounded-full"/>
+                          ) : (
+                            <span className="text-[#E07B39] text-sm font-medium">
+                              {profile ? getInitials(profile.first_name, profile.last_name) : '?'}
+                            </span>
+                          )}
+                        </div>
+                        {/* Онлайн точка */}
+                        <div
+                          className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2"
                           style={{
                             backgroundColor: isOnline ? '#4CAF82' : 'var(--text-dim)',
                             borderColor: 'var(--bg-card)',
@@ -300,10 +278,19 @@ const ChatPage = () => {
                         <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium truncate">
                           {profile ? `${profile.first_name} ${profile.last_name}` : 'Loading...'}
                         </p>
-                        <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
-                          {profile?.city || 'City unknown'}
+                        <p
+                          style={{ color: isOnline ? '#4CAF82' : 'var(--text-muted)' }}
+                          className="text-xs mt-0.5"
+                        >
+                          {isOnline ? 'Online' : profile?.city || 'Offline'}
                         </p>
                       </div>
+
+                      {/* Стрелка на мобиле */}
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="var(--text-dim)" strokeWidth="2" className="md:hidden shrink-0">
+                        <path d="M9 18l6-6-6-6"/>
+                      </svg>
                     </div>
                   </button>
                 )
@@ -312,120 +299,130 @@ const ChatPage = () => {
           </div>
         </div>
 
-        {/* ── Основной чат ── */}
+        {/* ── CHAT AREA ── */}
         {activeMatch ? (
           <div
-            className="flex-1 flex flex-col rounded-xl overflow-hidden"
-            style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            className="flex-1 flex flex-col"
+            style={{ backgroundColor: 'var(--bg-primary)', minWidth: 0 }}
           >
-            {/* Header */}
+            {/* Chat Header */}
             <div
-              className="p-4 flex items-center justify-between border-b"
-              style={{ borderColor: 'var(--border)' }}
+              className="p-3 flex items-center gap-3 border-b shrink-0"
+              style={{
+                borderColor: 'var(--border)',
+                backgroundColor: 'var(--bg-card)',
+              }}
             >
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center"
-                  style={{
-                    backgroundColor: 'var(--accent-bg)',
-                    border: '1.5px solid #E07B39',
-                  }}
-                >
-                  {matchProfiles[activeMatch.partnerId]?.avatar_url ? (
-                    <img
-                      src={matchProfiles[activeMatch.partnerId].avatar_url}
-                      alt="avatar"
-                      className="w-full h-full object-cover rounded-full"
-                    />
-                  ) : (
-                    <span className="text-[#E07B39] text-xs font-medium">
-                      {matchProfiles[activeMatch.partnerId]
-                        ? getInitials(
-                            matchProfiles[activeMatch.partnerId].first_name,
-                            matchProfiles[activeMatch.partnerId].last_name
-                          )
-                        : '?'}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <p style={{ color: 'var(--text-primary)' }} className="text-sm font-medium">
-                    {matchProfiles[activeMatch.partnerId]
-                      ? `${matchProfiles[activeMatch.partnerId].first_name} ${matchProfiles[activeMatch.partnerId].last_name}`
-                      : 'User'}
-                  </p>
-
-                  {/* ← Онлайн статус в header */}
-                  <div className="flex items-center gap-1">
-                    <div
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{
-                        backgroundColor: onlineStatuses[activeMatch.partnerId] === true ? '#4CAF82' : 'var(--text-dim)',
-                      }}
-                    />
-                    <p
-                      style={{
-                        color: onlineStatuses[activeMatch.partnerId] === true ? '#4CAF82' : 'var(--text-muted)',
-                        fontSize: '11px',
-                      }}
-                    >
-                      {onlineStatuses[activeMatch.partnerId] === true ? 'Online' : 'Offline'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
+              {/* ← Кнопка назад на мобиле */}
               <button
                 onClick={() => {
                   setActiveMatch(null)
                   setChatMessages([])
+                  setShowSidebar(true)
                 }}
-                style={{ color: 'var(--text-muted)' }}
-                className="hover:text-[#E07B39] transition-colors"
+                className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg transition-colors hover:bg-[#E07B39]/10"
+                style={{ color: 'var(--text-muted)', flexShrink: 0 }}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M19 12H5M12 5l-7 7 7 7"/>
+                </svg>
+              </button>
+
+              {/* Аватар */}
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-bg)', border: '1.5px solid #E07B39' }}
+              >
+                {matchProfiles[activeMatch.partnerId]?.avatar_url ? (
+                  <img src={matchProfiles[activeMatch.partnerId].avatar_url}
+                    alt="avatar" className="w-full h-full object-cover rounded-full"/>
+                ) : (
+                  <span className="text-[#E07B39] text-xs font-medium">
+                    {matchProfiles[activeMatch.partnerId]
+                      ? getInitials(
+                          matchProfiles[activeMatch.partnerId].first_name,
+                          matchProfiles[activeMatch.partnerId].last_name
+                        )
+                      : '?'}
+                  </span>
+                )}
+              </div>
+
+              {/* Имя и статус */}
+              <div className="flex-1 min-w-0">
+                <p style={{ color: 'var(--text-primary)' }} className="text-sm font-semibold truncate">
+                  {matchProfiles[activeMatch.partnerId]
+                    ? `${matchProfiles[activeMatch.partnerId].first_name} ${matchProfiles[activeMatch.partnerId].last_name}`
+                    : 'User'}
+                </p>
+                <div className="flex items-center gap-1">
+                  <div
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{
+                      backgroundColor: onlineStatuses[activeMatch.partnerId] === true
+                        ? '#4CAF82' : 'var(--text-dim)',
+                    }}
+                  />
+                  <p style={{
+                    color: onlineStatuses[activeMatch.partnerId] === true
+                      ? '#4CAF82' : 'var(--text-muted)',
+                    fontSize: '11px',
+                  }}>
+                    {onlineStatuses[activeMatch.partnerId] === true ? 'Online' : 'Offline'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Закрыть (только десктоп) */}
+              <button
+                onClick={() => { setActiveMatch(null); setChatMessages([]) }}
+                style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                className="hidden md:flex hover:text-[#E07B39] transition-colors"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+            <div
+              className="flex-1 overflow-y-auto p-3 flex flex-col gap-2"
+              style={{ overscrollBehavior: 'contain' }}
+            >
               {loadingChat ? (
                 <div className="flex justify-center items-center h-full">
                   <div className="w-6 h-6 border-2 border-[#E07B39] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : chatMessages.length === 0 ? (
-                <div className="flex items-center justify-center h-full">
-                  <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-                    No messages yet. Start the conversation!
+                <div className="flex flex-col items-center justify-center h-full gap-3">
+                  <div className="text-4xl">👋</div>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-sm text-center">
+                    No messages yet.{'\n'}Start the conversation!
                   </p>
                 </div>
               ) : (
                 chatMessages.map(msg => (
-                  <div key={msg.id} className={`flex ${msg.incoming ? 'justify-start' : 'justify-end'}`}>
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.incoming ? 'justify-start' : 'justify-end'}`}
+                  >
                     <div
-                      className="max-w-xs px-4 py-2 rounded-2xl"
+                      className="px-3 py-2"
                       style={{
-                        backgroundColor: msg.incoming ? 'var(--bg-input)' : '#E07B39',
+                        backgroundColor: msg.incoming ? 'var(--bg-card)' : '#E07B39',
                         color: msg.incoming ? 'var(--text-primary)' : 'white',
                         borderRadius: msg.incoming ? '4px 16px 16px 16px' : '16px 4px 16px 16px',
+                        maxWidth: '75%',          // ← мобиле не выходит за экран
+                        wordBreak: 'break-word',  // ← длинные слова переносятся
                       }}
                     >
-                      <p className="text-sm break-words">{msg.content}</p>
+                      <p className="text-sm leading-relaxed">{msg.content}</p>
                       <p
-                        className="text-xs mt-1"
+                        className="text-xs mt-0.5"
                         style={{
-                          color: msg.incoming ? 'var(--text-muted)' : 'rgba(255,255,255,0.7)',
+                          color: msg.incoming ? 'var(--text-dim)' : 'rgba(255,255,255,0.65)',
                         }}
                       >
                         {msg.time}
@@ -439,8 +436,11 @@ const ChatPage = () => {
 
             {/* Input */}
             <div
-              className="p-4 border-t flex gap-2"
-              style={{ borderColor: 'var(--border)' }}
+              className="p-3 border-t flex gap-2 items-end shrink-0"
+              style={{
+                borderColor: 'var(--border)',
+                backgroundColor: 'var(--bg-card)',
+              }}
             >
               <input
                 type="text"
@@ -449,53 +449,45 @@ const ChatPage = () => {
                 onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
                 placeholder={connected ? 'Type a message...' : 'Connecting...'}
                 disabled={!connected}
-                className="flex-1 rounded-lg px-4 h-10 text-sm outline-none"
+                className="flex-1 rounded-xl px-4 text-sm outline-none"
                 style={{
                   backgroundColor: 'var(--bg-input)',
                   border: '1px solid var(--border)',
                   color: 'var(--text-primary)',
                   opacity: connected ? 1 : 0.5,
+                  height: '42px',
+                  minHeight: '42px',
                 }}
               />
               <button
                 onClick={handleSendMessage}
                 disabled={!connected || !messageInput.trim()}
-                className="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
-                style={{ backgroundColor: connected ? '#E07B39' : 'var(--bg-input)' }}
+                className="rounded-xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-40 shrink-0"
+                style={{
+                  backgroundColor: connected && messageInput.trim() ? '#E07B39' : 'var(--bg-input)',
+                  width: '42px',
+                  height: '42px',
+                }}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="2"
-                >
-                  <line x1="22" y1="2" x2="11" y2="13" />
-                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
                 </svg>
               </button>
             </div>
           </div>
         ) : (
+          // Пустое состояние — только на десктопе (на мобиле показываем список)
           <div
-            className="flex-1 flex items-center justify-center"
+            className="hidden md:flex flex-1 items-center justify-center"
             style={{ backgroundColor: 'var(--bg-primary)' }}
           >
             <div className="text-center">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ backgroundColor: 'var(--bg-card)' }}
-              >
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="var(--text-dim)"
-                  strokeWidth="1.5"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ backgroundColor: 'var(--bg-card)' }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                  stroke="var(--text-dim)" strokeWidth="1.5">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
               </div>
               <p style={{ color: 'var(--text-muted)' }} className="text-sm">

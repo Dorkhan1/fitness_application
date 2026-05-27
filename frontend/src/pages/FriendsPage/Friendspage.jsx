@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../shared/context/AuthContext'
 import { getMatches } from '../../features/matching/api/matchingApi'
-import { getUserProfile, getUserOnlineStatus } from '../../features/profile/api/profileApi'
+import { getUserProfile } from '../../features/profile/api/profileApi'
 import SportBackground from '../../shared/ui/SportBackground'
 import Navbar from '../../widgets/Navbar/Navbar'
 
@@ -12,13 +12,11 @@ const FriendsPage = () => {
 
   const [matches, setMatches] = useState([])
   const [matchProfiles, setMatchProfiles] = useState({})
-  const [onlineStatuses, setOnlineStatuses] = useState({}) // ← ДОБАВЛЕНО
   const [loading, setLoading] = useState(true)
   const [visible, setVisible] = useState(false)
   const [myId, setMyId] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Decode JWT
   useEffect(() => {
     if (token) {
       try {
@@ -28,7 +26,6 @@ const FriendsPage = () => {
     }
   }, [token])
 
-  // Fetch matches, profiles и онлайн статусы
   useEffect(() => {
     const fetchData = async () => {
       if (!myId) return
@@ -39,26 +36,17 @@ const FriendsPage = () => {
         setMatches(matchList)
 
         const profiles = {}
-        const statuses = {}
-
         await Promise.all(matchList.map(async (match) => {
           const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
           try {
-            // Загружаем профиль
             const profile = await getUserProfile(partnerId)
             profiles[partnerId] = profile
-
-            // ← ДОБАВЛЕНО: Загружаем онлайн статус
-            const onlineData = await getUserOnlineStatus(partnerId)
-            statuses[partnerId] = onlineData.online === true
           } catch (e) {
             console.error('Error loading profile:', e)
-            statuses[partnerId] = false
           }
         }))
 
         setMatchProfiles(profiles)
-        setOnlineStatuses(statuses) // ← ДОБАВЛЕНО
       } catch (err) {
         console.error(err)
       } finally {
@@ -68,28 +56,6 @@ const FriendsPage = () => {
     }
     fetchData()
   }, [myId])
-
-  // ← ДОБАВЛЕНО: Polling статусов каждые 15 секунд
-  useEffect(() => {
-    if (matches.length === 0 || !myId) return
-
-    const pollStatuses = async () => {
-      const statuses = {}
-      await Promise.all(matches.map(async (match) => {
-        const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
-        try {
-          const data = await getUserOnlineStatus(partnerId)
-          statuses[partnerId] = data.online === true
-        } catch {
-          statuses[partnerId] = false
-        }
-      }))
-      setOnlineStatuses(statuses)
-    }
-
-    const interval = setInterval(pollStatuses, 15000)
-    return () => clearInterval(interval)
-  }, [matches, myId])
 
   const getInitials = (first, last) =>
     `${first?.[0] || ''}${last?.[0] || ''}`.toUpperCase()
@@ -154,7 +120,8 @@ const FriendsPage = () => {
 
           {/* Search */}
           <div style={anim(0.15)} className="mb-8">
-            <div className="relative rounded-lg" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+            <div className="relative rounded-lg"
+              style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2"
                 className="absolute left-4 top-1/2 transform -translate-y-1/2">
                 <circle cx="11" cy="11" r="8"/>
@@ -179,7 +146,9 @@ const FriendsPage = () => {
                 {searchQuery ? 'No friends found' : 'No friends yet'}
               </p>
               <p style={{ color: 'var(--text-muted)' }} className="text-sm mb-6">
-                {searchQuery ? 'Try searching with a different name' : 'Start swiping to make new fitness friends!'}
+                {searchQuery
+                  ? 'Try searching with a different name'
+                  : 'Start swiping to make new fitness friends!'}
               </p>
               {!searchQuery && (
                 <button onClick={() => navigate('/')}
@@ -193,7 +162,6 @@ const FriendsPage = () => {
               {filteredMatches.map((match, index) => {
                 const partnerId = match.sender_id === myId ? match.receiver_id : match.sender_id
                 const profile = matchProfiles[partnerId]
-                const isOnline = onlineStatuses[partnerId] === true // ← ДОБАВЛЕНО
 
                 if (!profile) return null
 
@@ -208,29 +176,24 @@ const FriendsPage = () => {
                       style={{
                         backgroundColor: 'var(--bg-card)',
                         border: '1px solid var(--border)',
-                        minHeight: '280px',
+                        minHeight: '260px',
                         display: 'flex',
                         flexDirection: 'column',
                       }}>
 
                       {/* Avatar */}
-                      <div className="mb-4 relative">
+                      <div className="mb-4">
                         <div className="w-full aspect-square rounded-lg overflow-hidden flex items-center justify-center mb-3"
                           style={{ backgroundColor: 'var(--accent-bg)', border: '2px solid #E07B39' }}>
                           {profile.avatar_url ? (
-                            <img src={profile.avatar_url} alt={profile.first_name} className="w-full h-full object-cover"/>
+                            <img src={profile.avatar_url} alt={profile.first_name}
+                              className="w-full h-full object-cover"/>
                           ) : (
                             <span className="text-4xl font-bold text-[#E07B39]">
                               {getInitials(profile.first_name, profile.last_name)}
                             </span>
                           )}
                         </div>
-
-                        {/* ← ДОБАВЛЕНО: Онлайн точка на аватаре */}
-                        <div
-                          className="absolute top-2 right-2 w-4 h-4 rounded-full border-2 border-white"
-                          style={{ backgroundColor: isOnline ? '#4CAF82' : 'var(--text-dim)' }}
-                        />
                       </div>
 
                       {/* Info */}
@@ -238,39 +201,30 @@ const FriendsPage = () => {
                         <h3 style={{ color: 'var(--text-primary)' }} className="text-lg font-bold mb-1">
                           {profile.first_name} {profile.last_name}
                         </h3>
-
-                        {/* ← ИСПРАВЛЕНО: Реальный статус вместо хардкода */}
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <div
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: isOnline ? '#4CAF82' : 'var(--text-dim)' }}
-                          />
-                          <p style={{ color: isOnline ? '#4CAF82' : 'var(--text-muted)' }} className="text-xs font-medium">
-                            {isOnline ? 'Online' : 'Offline'}
-                          </p>
-                          <span style={{ color: 'var(--text-dim)' }}>·</span>
-                          <p style={{ color: 'var(--text-muted)' }} className="text-xs">
-                            {profile.city} · {profile.age} y.o.
-                          </p>
-                        </div>
-
+                        <p style={{ color: 'var(--text-muted)' }} className="text-xs mb-1">
+                          {profile.city} · {profile.age} y.o.
+                        </p>
                         <p style={{ color: 'var(--text-secondary)' }} className="text-xs capitalize mb-3">
                           {profile.fitness_level} • {profile.gender}
                         </p>
                       </div>
 
-                      {/* Action Buttons */}
+                      {/* Buttons */}
                       <div className="flex gap-2">
                         <button
                           onClick={(e) => { e.stopPropagation(); navigate(`/profile/${partnerId}`) }}
                           className="flex-1 h-9 rounded-lg text-xs font-semibold transition-all hover:scale-105"
-                          style={{ backgroundColor: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
-                           View
+                          style={{
+                            backgroundColor: 'var(--bg-input)',
+                            border: '1px solid var(--border)',
+                            color: 'var(--text-secondary)',
+                          }}>
+                          View
                         </button>
                         <button
                           onClick={(e) => { e.stopPropagation(); navigate(`/chat?userId=${partnerId}`) }}
                           className="flex-1 h-9 bg-[#E07B39] hover:bg-[#c96d2e] text-white rounded-lg text-xs font-semibold transition-all hover:scale-105">
-                           Chat
+                          Chat
                         </button>
                       </div>
                     </div>
