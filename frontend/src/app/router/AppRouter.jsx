@@ -19,7 +19,7 @@ const AppRouter = () => {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/ai" element={<PrivateRoute><AiPage /></PrivateRoute>} />
+        <Route path="/ai" element={<AiPage />} />
         <Route path="/profile/me" element={<PrivateRoute><MyProfilePage /></PrivateRoute>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

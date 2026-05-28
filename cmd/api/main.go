@@ -64,7 +64,7 @@ func main() {
 	notificationService := service.NewNotificationService(notificationRepo)
 	activityService := service.NewActivityService(activityRepo, notificationService)
 	aiService := service.NewAIService(cfg.OpenAI.APIKey, cfg.OpenAI.Model)
-	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService)
+	matchService := service.NewMatchService(likeRepo, matchRepo, notificationService, redisClient)
 	cloudinaryService, err := service.NewCloudinaryService(
 		cfg.Cloudinary.CloudName,
 		cfg.Cloudinary.APIKey,
@@ -84,7 +84,7 @@ func main() {
 	chatHandler := handler.NewChatHandler(cfg.JWT.Secret, notificationService, chatService, redisClient)
 	aiHandler := handler.NewAIHandler(aiService, profileService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
-	matchHandler := handler.NewMatchHandler(matchService, skipRepo)
+	matchHandler := handler.NewMatchHandler(matchService, skipRepo, redisClient)
 
 	r := gin.Default()
 

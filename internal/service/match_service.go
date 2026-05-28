@@ -3,10 +3,12 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
 	"github.com/Dorkhan1/fitness-app/internal/repository"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 )
 
 var (
@@ -25,17 +27,20 @@ type matchService struct {
 	likeRepo            repository.LikeRepository
 	matchRepo           repository.MatchRepository
 	notificationService NotificationService
+	redisClient         *redis.Client
 }
 
 func NewMatchService(
 	likeRepo repository.LikeRepository,
 	matchRepo repository.MatchRepository,
 	notificationService NotificationService,
+	redisClient *redis.Client,
 ) MatchService {
 	return &matchService{
 		likeRepo:            likeRepo,
 		matchRepo:           matchRepo,
 		notificationService: notificationService,
+		redisClient:         redisClient,
 	}
 }
 
@@ -57,6 +62,8 @@ func (s *matchService) Like(ctx context.Context, senderID, receiverID uuid.UUID)
 		return false, err
 	}
 
+	s.invalidateSuggestionsCache(ctx, senderID)
+
 	// Проверяем взаимный лайк
 	mutualLike, err := s.likeRepo.FindByUsers(ctx, receiverID, senderID)
 	if err != nil || mutualLike == nil {
@@ -73,6 +80,9 @@ func (s *matchService) Like(ctx context.Context, senderID, receiverID uuid.UUID)
 	if err := s.matchRepo.Create(ctx, match); err != nil {
 		return false, err
 	}
+
+	s.invalidateSuggestionsCache(ctx, senderID)
+	s.invalidateSuggestionsCache(ctx, receiverID)
 
 	// Уведомления обоим
 	s.notificationService.Create(ctx, senderID, domain.NotificationTypeMatch, "It's a Match! 🎉", "You have a new workout partner!")
@@ -104,4 +114,13 @@ func (s *matchService) DeleteMatch(ctx context.Context, matchID, userID uuid.UUI
 	}
 
 	return s.matchRepo.Delete(ctx, matchID)
+}
+
+func (s *matchService) invalidateSuggestionsCache(ctx context.Context, userID uuid.UUID) {
+	pattern := fmt.Sprintf("suggestions:%s:*", userID.String())
+	keys, err := s.redisClient.Keys(ctx, pattern).Result()
+	if err != nil || len(keys) == 0 {
+		return
+	}
+	s.redisClient.Del(ctx, keys...)
 }

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/Dorkhan1/fitness-app/internal/domain"
@@ -10,17 +11,20 @@ import (
 	"github.com/Dorkhan1/fitness-app/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 )
 
 type MatchHandler struct {
 	matchService service.MatchService
 	skipRepo     repository.SkipRepository
+	redisClient  *redis.Client
 }
 
-func NewMatchHandler(matchService service.MatchService, skipRepo repository.SkipRepository) *MatchHandler {
+func NewMatchHandler(matchService service.MatchService, skipRepo repository.SkipRepository, redisClient *redis.Client) *MatchHandler {
 	return &MatchHandler{
 		matchService: matchService,
 		skipRepo:     skipRepo,
+		redisClient:  redisClient,
 	}
 }
 
@@ -94,6 +98,13 @@ func (h *MatchHandler) Skip(c *gin.Context) {
 	if err := h.skipRepo.Create(c.Request.Context(), skip); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to skip user"})
 		return
+	}
+
+	// Инвалидируем кэш suggestions
+	pattern := fmt.Sprintf("suggestions:%s:*", userID.String())
+	keys, err := h.redisClient.Keys(c.Request.Context(), pattern).Result()
+	if err == nil && len(keys) > 0 {
+		h.redisClient.Del(c.Request.Context(), keys...)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Skipped"})
